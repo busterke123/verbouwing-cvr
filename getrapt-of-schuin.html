@@ -277,10 +277,13 @@ function buildGarden(){
   const lawn=new THREE.PlaneGeometry(1400,1700);lawn.rotateX(-Math.PI/2);const uv=lawn.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1400/120,uv.getY(i)*1700/120);
   add(lawn,gm,328,1125+850,-6).castShadow=false;
   const L=mkTex({t:'leaf',a:[44,72,40],b:[86,116,60],s:120});const lm=new THREE.MeshStandardMaterial({map:L.tx,roughness:.9});
-  const hedge=new THREE.BoxGeometry(1400,220,70);const hu=hedge.attributes.uv;for(let i=0;i<hu.count;i++)hu.setXY(i,hu.getX(i)*1400/120,hu.getY(i)*220/120);
-  add(hedge,lm,328,2790,110);
+  // achterste perceelsgrens (kadasterplan): links 17,29 m van de straat, rechts 14,86 m; haag net buiten de grens
+  {const ax=28,ay=1729,bx=628,by=1486,len=Math.hypot(bx-ax,by-ay),nx=(ay-by)/len,ny=(bx-ax)/len;
+   const hg=new THREE.BoxGeometry(len+40,220,70);const hu2=hg.attributes.uv;for(let i=0;i<hu2.count;i++)hu2.setXY(i,hu2.getX(i)*len/120,hu2.getY(i)*220/120);
+   const h=add(hg,lm,(ax+bx)/2+35*nx,(ay+by)/2+35*ny,110);h.rotation.y=-Math.atan2(ay-by,bx-ax);}
   const Br=mkTex({t:'brick',a:[168,92,70],s:60});const bm=new THREE.MeshStandardMaterial({map:Br.tx,bumpMap:Br.tx,bumpScale:2,roughness:.95});
-  for(const x of[18,638]){const w=new THREE.BoxGeometry(20,200,1680);const wu=w.attributes.uv;for(let i=0;i<wu.count;i++)wu.setXY(i,wu.getX(i)*Math.max(20,1680)/60,wu.getY(i)*200/60);const gw=add(w,bm,x,1112+840,100);if(x>600)gw.userData.opp=true;}
+  // tuinmuren tot aan de achterste perceelsgrens: links vanaf de achtergevel (1112) tot 1729, rechts vanaf het einde van het buurgebouw (977) tot 1486
+  for(const [x,y0,y1] of [[18,1112,1729],[638,977,1486]]){const L2=y1-y0;const w=new THREE.BoxGeometry(20,200,L2);const wu=w.attributes.uv;for(let i=0;i<wu.count;i++)wu.setXY(i,wu.getX(i)*Math.max(20,L2)/60,wu.getY(i)*200/60);const gw=add(w,bm,x,(y0+y1)/2,100);if(x>600)gw.userData.opp=true;}
   // plafond: alleen zichtbaar als je binnen op ooghoogte staat
   const cg=new THREE.PlaneGeometry(600,834);cg.rotateX(Math.PI/2);
   const ceil=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({color:0xf1ece2,emissive:0x6e675c,roughness:.95,side:THREE.DoubleSide,clippingPlanes:[clip],clipShadows:true}));
@@ -401,9 +404,9 @@ const EYE0={
   eyeTerrace:[[300,1560,165],[260,700,115]],
   photoKitchen:[[545,1075,155],[90,620,105]],
   photoGarden:[[440,140,150],[250,900,100]],
-  eyeGarden:[[300,2250,170],[330,950,300]],
+  eyeGarden:[[70,1690,165],[420,900,240]],
   sideOpen:[[1250,720,330],[150,720,95]],
-  photoOutside:[[230,1880,160],[340,900,255]]};
+  photoOutside:[[560,1490,160],[240,950,230]]};
 const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
