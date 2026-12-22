@@ -70,7 +70,6 @@ button:disabled{opacity:.45;cursor:default}
 <section id="kitbox">
 <h2>Plaats van de keuken</h2>
 <div class="exts" id="kits"></div>
-<div id="laybox" hidden><h2 style="margin-top:14px">Indeling achterkamer</h2><div class="exts" id="lays"></div></div>
 </section>
 <section id="extbox">
 <h2>Uitbreiding</h2>
@@ -246,7 +245,7 @@ function eff(){ // palette + per-element choices
 }
 function applyVis(){
   const real=mode==='real';
-  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext)&&inL(o.userData.kp,kit)&&inL(o.userData.ly,lay);o.visible=t&&!(oppOff()&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mat]!==false);}
+  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext)&&inL(o.userData.kp,kit);o.visible=t&&!(oppOff()&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mat]!==false);}
   for(const o of garden.children)if(o.userData.opp)o.visible=!oppOff();
   garden.visible=real;redraw();
 }
@@ -311,8 +310,6 @@ let hideOpp=store.get('hideOpp',true);
 let ext=store.get('ext2','h370');
 // plaats van de keuken: 'back' = huidig ontwerp aan de tuin, 'front' = U-keuken aan de straat (idee 22 dec 2026)
 let kit=store.get('kit','back')==='front'?'front':'back';
-// indeling van de achterkamer bij de keuken vooraan: 'func' = tafel vlak achter de keuken, 'light' = tafel aan de tuin
-let lay=store.get('lay','func')==='light'?'light':'func';
 const oppOff=()=>hideOpp&&kit==='back'; // vooraan hangt de keuken aan de rechtermuur, dus die blijft staan
 const tableOn={back:false,front:true};
 
@@ -336,7 +333,7 @@ function build(){
       mat=new THREE.MeshStandardMaterial({...common,map:fabric?null:map,bumpMap:map,bumpScale:fabric?1.5:ph.bump,color:new THREE.Color(map&&!fabric?'#fff':rgb(mt.color)),roughness:ph.r,metalness:ph.m,envMapIntensity:1,opacity:mt.alpha<1?.14:1});
       if(mt.alpha<1){mat.roughness=.03;mat.metalness=0;mat.envMapIntensity=.7;mat.opacity=.1;mat.color.set('#e8f0f2');}
     }else mat=new THREE.MeshLambertMaterial({...common,map,color:new THREE.Color(map?'#fff':rgb(mt.color)),opacity:Math.max(mt.alpha,.25)});
-    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,kp:g.kp||null,ly:g.ly||null,k:g.k||null,b:g.b||null};root.add(o);objs.push(o);
+    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,kp:g.kp||null,k:g.k||null,b:g.b||null};root.add(o);objs.push(o);
   }
   for(const e of splitOpp(m.edges,6,null)){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(conv(e.pos),3));
@@ -391,10 +388,7 @@ function extUI(){
 const relook=()=>{extUI();setEye();applyVis();if(EYE[curView])view(curView);};
 $('exts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;ext=b.dataset.e;relook();};
 const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: U-keuken vooraan, eettafel en zithoek achteraan']];
-const LAYS=[['func','Functioneel','tafel met opbergbank vlak achter de keuken'],['light','Tafel in het licht','tafel rechts in de uitbreiding, aan de tuin']];
 function kitUI(){
-  $('laybox').hidden=kit!=='front';
-  $('lays').innerHTML=LAYS.map(([k,l,n])=>`<button type="button" data-l="${k}" class="${k===lay?'on':''}" aria-pressed="${k===lay}">${l}<small>${n}</small></button>`).join('');
   $('kits').innerHTML=KITS.map(([k,l,n])=>`<button type="button" data-k="${k}" class="${k===kit?'on':''}" aria-pressed="${k===kit}">${l}<small>${n}</small></button>`).join('');
   [[584,110],[584,260]].forEach(([x,y],i)=>warm[i].position.copy(kit==='front'?S2T(x,y,174):S2T(72,i?780:690,176)));
 }
@@ -405,8 +399,6 @@ function setKit(k){
   kitUI();setEye();lists();applyVis();
   view(k==='front'&&!['top','sideOpen'].includes(curView)?'eyeKitchen':curView);
 }
-function setLay(l){if(l===lay||!m)return;lay=l;store.set('lay',l);kitUI();setEye();applyVis();view(['top','sideOpen','eyeOut'].includes(curView)?curView:'eyeTable');}
-$('lays').onclick=e=>{const b=e.target.closest('[data-l]');if(b)setLay(b.dataset.l);};
 $('kits').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKit(b.dataset.k);};
 // U-keuken vooraan (SketchUp cm). Voorkamer: x 234-614 (3,80 m), straat y=28, haldeur y 300-388.
 function addFrontKitchen(d){
@@ -415,7 +407,7 @@ function addFrontKitchen(d){
   const src=[...d.groups],find=(mat,tag)=>src.find(g=>g.mat===mat&&(!tag||g.tags.includes(tag)));
   // wat bij de keuken achteraan hoort; ook het ingebouwde bureau en de wasberging horen bij die kastenwand
   for(const g of src)if(g.tags.includes(K)||g.tags.includes(D)||g.tags.includes('eettafel')||g.tags.includes('meubels')||['78273','e_living_floor'].includes(g.mat))g.kp='back';
-  const put=(tags,mat,pos,nrm,v,ly)=>d.groups.push({tags,mat,pos,nrm,v,ly,kp:'front'});
+  const put=(tags,mat,pos,nrm,v)=>d.groups.push({tags,mat,pos,nrm,v,kp:'front'});
   const acc={};
   const box=(tag,mat,x0,x1,y0,y1,z0,z1)=>{const a=acc[tag+'|'+mat]??={tags:tag?[tag]:[],mat,pos:[],nrm:[]};
     const q=(n,...p)=>{for(const i of [0,1,2,0,2,3]){a.pos.push(...p[i]);a.nrm.push(...n);}};
@@ -470,21 +462,25 @@ function addFrontKitchen(d){
   const mv=(g,fn,fl)=>{const p=g.pos.slice(),n=g.nrm.slice();for(let i=0;i<p.length;i+=3){[p[i],p[i+1]]=fn(p[i],p[i+1]);if(fl)n[i]=-n[i];}return [p,n];};
   {const g=find('e_tap',K),p=[],n=[];for(let i=0;i<g.pos.length;i+=3){p.push(424+g.pos[i+1]-756,326-g.pos[i],g.pos[i+2]);n.push(g.nrm[i+1],-g.nrm[i],g.nrm[i+2]);}put([K],'e_tap',p,n);}
   for(const g of src)if(g.tags.includes(D)&&Array.isArray(g.v))put([D],g.mat,...mv(g,(x,y)=>[x,y-121])); // bestaande bureaustoel
-  // eettafel 240 x 90 in het licht, rechts in de uitbreiding (x 425-515, y 745-985), drie stoelen per lange kant;
-  // in de getrapte versie 45 cm minder ver, want daar staat het glas rechts op y 963
-  const tb=find('e_table');for(const [Y,v] of [[745,['h370','old']],[700,'g370']]){
-  put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-49,Y+(y-536)*240/327]),v,'light');
-  const ch=find('e_chair'),L=ch.pos.length/4,cp=[],cn=[];
-  {const one={pos:ch.pos.slice(0,L),nrm:ch.nrm.slice(0,L)};let lo=1e9,hi=-1e9;for(let i=1;i<L;i+=3){lo=Math.min(lo,one.pos[i]);hi=Math.max(hi,one.pos[i]);}const mid=(lo+hi)/2;
-   for(const y of [Y+40,Y+120,Y+200])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?989-x:x-49,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
-  put(['eettafel'],'e_chair',cp,cn,v,'light');}
-  // functioneel: tafel (x 474-564, y 585-825) tegen een opbergbank van 240 cm op de rechtermuur, stoelen aan een kant
-  for(const g of src)if(g.tags.includes('eettafel')&&g.mat!=='e_chair')put(g.tags,g.mat,...mv(g,(x,y)=>[x,585+(y-536)*240/327]),undefined,'func');
+  // eettafel 240 x 90 vlak achter de keuken (x 474-564, y 585-825) tegen een opbergbank van 240 cm op de rechtermuur, stoelen aan een kant
+  for(const g of src)if(g.tags.includes('eettafel')&&g.mat!=='e_chair')put(g.tags,g.mat,...mv(g,(x,y)=>[x,585+(y-536)*240/327]));
   {const c0=find('e_chair'),L=c0.pos.length/4,p0={pos:c0.pos.slice(0,L),nrm:c0.nrm.slice(0,L)};let lo=1e9,hi=-1e9;for(let i=1;i<L;i+=3){lo=Math.min(lo,p0.pos[i]);hi=Math.max(hi,p0.pos[i]);}
-   for(const y of [625,705,785])put(['eettafel'],'e_chair',...mv(p0,(x,yy)=>[x,yy-(lo+hi)/2+y]),undefined,'func');}
+   for(const y of [625,705,785])put(['eettafel'],'e_chair',...mv(p0,(x,yy)=>[x,yy-(lo+hi)/2+y]));}
   for(const g of src){if(!g.tags.includes('meubels')||g.mat==='e_sofa')continue; // geen hoekbank in dit ontwerp
     if(g.mat==='e_sheer'){const [p,n]=mv(g,(x,y)=>[302+(x-236)*250/370,y]);for(let i=2;i<p.length;i+=3)p[i]=100+(p[i]-2)*205/303;put(g.tags,g.mat,p,n);} // tot boven het werkblad
     else{const p=[],n=[];for(let i=0;i<g.pos.length;i+=3){p.push(g.pos[i+1]+4,g.pos[i]+301,g.pos[i+2]);n.push(g.nrm[i+1],g.nrm[i],g.nrm[i+2]);}put(g.tags,g.mat,p,n);} /* tv-meubel tegen de toiletmuur (y 536) */}
+  // glazen wand tot tegen de scheimuur links: het muurstuk van 70 cm (x 42-112) was er voor de kastenwand en valt weg;
+  // het linkse glas schuift 70 cm op en waar er twee gelijke panelen zijn schuift de stijl ertussen 35 cm mee
+  const MID={g370:[258,280],old:[357,369]};
+  for(const g of src){const roof=g.tags.includes('dak')&&g.mat==='90003'; // goot boven het glas loopt mee door tot de scheimuur
+    if(!roof&&g.tags.length||!g.v||!['e_walls','90002','90003'].includes(g.mat))continue;
+    const p=[],n=[],M=MID[g.v];
+    for(let i=0;i<g.pos.length;i+=9){const q=g.pos.slice(i,i+9);
+      if(g.mat==='e_walls'){if([0,3,6].every(k=>q[k]>=42&&q[k]<=112&&q[k+1]>=1095))continue;}
+      else if(roof){for(const k of [0,3,6])if(Math.abs(q[k]-112)<.1)q[k]=42;}
+      else for(const k of [0,3,6])if(q[k+1]>=1090){if(q[k]<=128)q[k]-=70;else if(M&&q[k]>=M[0]&&q[k]<=M[1])q[k]-=35;}
+      p.push(...q);n.push(...g.nrm.slice(i,i+9));}
+    g.kp='back';put(g.tags,g.mat,p,n,g.v);}
   const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
 }
 $('pals').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=b.dataset.p;refresh();};
@@ -521,9 +517,9 @@ const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
 
-const EYEF={eyeKitchen:[[430,560,165],[405,90,105]],eyeTable:[[320,1070,165],[490,770,75]],eyeLiving:[[345,1040,165],[165,600,75]],eyeDesk:[[350,860,165],[60,1030,75]],eyeOut:[[440,330,160],[250,1250,110]],
+const EYEF={eyeKitchen:[[430,560,165],[405,90,105]],eyeTable:[[320,960,165],[500,650,75]],eyeLiving:[[345,1040,165],[165,600,75]],eyeDesk:[[350,860,165],[60,1030,75]],eyeOut:[[440,330,160],[250,1250,110]],
   sideOpen:[[-150,-350,950],[430,430,20]]};
-function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front'){Object.assign(EYE,EYEF);if(lay==='func')EYE.eyeTable=[[320,960,165],[500,650,75]];}
+function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front')Object.assign(EYE,EYEF);
   if(kit==='back')EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
 setEye();
 let anim=null;
@@ -714,7 +710,7 @@ renderer.setAnimationLoop(now=>{
   for(const o of garden.children)if(o.userData.ceiling)o.visible=cam.position.y<305&&cam.position.z>-1204&&cam.position.z<0&&cam.position.x>28&&cam.position.x<628;
   if(mode==='real')composer.render();else renderer.render(scene,cam);
 });
-window.__cvr={setKit,setLay,setExt:k=>{ext=k;extUI();setEye();applyVis();},setOpt:()=>{},shot:()=>{if(mode==='real')composer.render();else renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');},view,setMode:k=>{mode=k;refresh();},setPal:k=>{pal=k;refresh();},setMix:(g,v)=>{mix[g]=v;refresh();}};
+window.__cvr={setKit,setExt:k=>{ext=k;extUI();setEye();applyVis();},setOpt:()=>{},shot:()=>{if(mode==='real')composer.render();else renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');},view,setMode:k=>{mode=k;refresh();},setPal:k=>{pal=k;refresh();},setMix:(g,v)=>{mix[g]=v;refresh();}};
 show(location.hash.slice(1)||'ontwerp-6-materialen');
 }
 </script>
