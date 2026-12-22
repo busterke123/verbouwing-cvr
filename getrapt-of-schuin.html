@@ -437,8 +437,8 @@ function addFrontKitchen(d){
   box(K,I,294,304,86,88,10,91);for(const [z0,z1] of DR)sf(I,304,384,z0,z1);sf(I,384,464,10,91);sf(I,464,524,10,91);sf(I,524,554,10,91);
   box(K,T,234,399,28,89,91,95);box(K,T,449,553,28,89,91,95);box(K,T,399,449,28,41,91,95);box(K,T,399,449,75,89,91,95);
   const S='e_sink';box(K,S,398,450,40,76,70,71);box(K,S,398,399,40,76,71,91);box(K,S,449,450,40,76,71,91);box(K,S,399,449,40,41,71,91);box(K,S,399,449,75,76,71,91);
-  // linkerwand (tegen de hal): hoge kasten van y 88 tot net voor de haldeur, 66 cm diep voor de wasmachine en droogkast
-  // het hoekje aan de straat blijft laag (werkblad), zodat het raam vrij blijft
+  // linkerwand (tegen de hal): hoge kasten van de straatmuur tot net voor de haldeur, 66 cm diep voor de wasmachine en droogkast
+  // hoek aan de straat (y 28-88): onderaan hoekkast, erboven een kast die vanaf het werkblad opengaat (het raam moet minstens 66 cm van de halmuur beginnen)
   box(K,'e_island_body',234,294,28,88,0,91);
   box(K,'e_plinth',234,288,88,287,0,10);
   for(const [a,b] of [[88,90],[152,155],[285,288]])box(K,B,234,298,a,b,10,280);
@@ -446,7 +446,8 @@ function addFrontKitchen(d){
   box(K,'90001',238,296,91,151,12,97);box(K,'90001',238,296,91,151,98,183); // wasmachine onder, droogkast erboven
   for(const z of [38,124])box(K,'78746',296,296.5,104,138,z,z+34);
   for(const [a,b] of [[88,154],[154,221],[221,288]]){box(K,W,298,300,a+G,b-G,10+G,230-G);box(K,W,298,300,a+G,b-G,230+G,280-G);}
-  box(K,W,298,300,88,288,280,310);box(K,W,234,300,87,88,95,310);box(K,W,234,300,288,290,0,310);
+  box(K,B,234,298,28,88,95.2,280);box(K,W,298,300,28+G,88-G,95.4,230-G);box(K,W,298,300,28+G,88-G,230+G,280-G);
+  box(K,W,298,300,28,288,280,310);box(K,W,234,300,288,290,0,310);
   // zithoek: compacte bank 200 x 90 recht tegenover de tv op de toiletmuur (kijkafstand ca. 2,6 m)
   const Z='meubels',so='e_sofa';box(Z,so,68,268,774,860,8,26);box(Z,so,68,268,840,860,26,78);
   box(Z,so,68,82,770,842,8,58);box(Z,so,254,268,770,842,8,58);
@@ -470,7 +471,7 @@ function addFrontKitchen(d){
    for(const y of [Y+40,Y+120,Y+200])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?989-x:x-49,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
   put(['eettafel'],'e_chair',cp,cn,v);}
   for(const g of src){if(!g.tags.includes('meubels')||g.mat==='e_sofa')continue; // geen hoekbank in dit ontwerp
-    if(g.mat==='e_sheer'){const [p,n]=mv(g,(x,y)=>[236+(x-236)*314/370,y]);for(let i=2;i<p.length;i+=3)p[i]=100+(p[i]-2)*205/303;put(g.tags,g.mat,p,n);} // tot boven het werkblad
+    if(g.mat==='e_sheer'){const [p,n]=mv(g,(x,y)=>[302+(x-236)*250/370,y]);for(let i=2;i<p.length;i+=3)p[i]=100+(p[i]-2)*205/303;put(g.tags,g.mat,p,n);} // tot boven het werkblad
     else{const p=[],n=[];for(let i=0;i<g.pos.length;i+=3){p.push(g.pos[i+1]+4,g.pos[i]+301,g.pos[i+2]);n.push(g.nrm[i+1],g.nrm[i],g.nrm[i+2]);}put(g.tags,g.mat,p,n);} /* tv-meubel tegen de toiletmuur (y 536) */}
   const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
 }
