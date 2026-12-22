@@ -417,8 +417,7 @@ function addFrontKitchen(d){
   const G=.2,kf=(mat,y0,y1,z0,z1)=>box(K,mat,554,556,y0+G,y1-G,z0+G,z1-G); // front met voeg
   const W='e_wall_front',B='e_wall_body',I='e_island_front';
   const T='e_niche_top',base=(x0,x1,y0,y1,z1=91)=>box(K,'e_island_body',x0,x1,y0,y1,10,z1);
-  const sf=(mat,x0,x1,z0,z1)=>box(K,mat,x0+G,x1-G,86,88,z0+G,z1-G);    // front straatkant
-  const lf0=(mat,y0,y1,z0,z1)=>box(K,mat,294,296,y0+G,y1-G,z0+G,z1-G); // front linkerbeen
+  const sf=(mat,x0,x1,z0,z1)=>box(K,mat,x0+G,x1-G,86,88,z0+G,z1-G); // front straatkant
   const DR=[[10,40],[40,68],[68,91]];
   // rechterbeen: kooknis van de straat tot y 330, dan oven, koelkast en diepvries aan de kant van de woonkamer
   box(K,'e_plinth',564,614,28,510,0,10);
@@ -435,15 +434,19 @@ function addFrontKitchen(d){
   // straatkant, onder het raam: spoelbak met vaatwasser rechts ervan
   box(K,'e_plinth',294,564,28,78,0,10);
   base(294,390,28,86);base(390,458,28,86,68);base(458,556,28,86);
-  for(const [z0,z1] of DR)sf(I,296,384,z0,z1);sf(I,384,464,10,91);sf(I,464,524,10,91);sf(I,524,554,10,91);
+  box(K,I,294,304,86,88,10,91);for(const [z0,z1] of DR)sf(I,304,384,z0,z1);sf(I,384,464,10,91);sf(I,464,524,10,91);sf(I,524,554,10,91);
   box(K,T,234,399,28,89,91,95);box(K,T,449,553,28,89,91,95);box(K,T,399,449,28,41,91,95);box(K,T,399,449,75,89,91,95);
   const S='e_sink';box(K,S,398,450,40,76,70,71);box(K,S,398,399,40,76,71,91);box(K,S,449,450,40,76,71,91);box(K,S,399,449,40,41,71,91);box(K,S,399,449,75,76,71,91);
-  // linkerbeen: lage kasten tot net voor de haldeur (omlijsting vanaf y 292)
-  box(K,'e_plinth',234,284,28,287,0,10);base(234,294,28,287);
-  for(const [z0,z1] of DR)lf0(I,88,163,z0,z1);
-  lf0(I,163,225,10,91);lf0(I,225,287,10,91); // wasmachine en droogkast onder het werkblad, achter deuren
-  box(K,T,234,297,89,290,91,95);box(K,I,234,296,287,289,0,91);
-  box(K,T,234,236,28,290,95,105); // opstand
+  // linkerwand (tegen de hal): hoge kasten van y 88 tot net voor de haldeur, 66 cm diep voor de wasmachine en droogkast
+  // het hoekje aan de straat blijft laag (werkblad), zodat het raam vrij blijft
+  box(K,'e_island_body',234,294,28,88,0,91);
+  box(K,'e_plinth',234,288,88,287,0,10);
+  for(const [a,b] of [[88,90],[152,155],[285,288]])box(K,B,234,298,a,b,10,280);
+  box(K,B,234,236,90,152,10,280);box(K,B,236,298,90,152,228,230);box(K,B,236,298,90,152,184,186);box(K,B,234,298,155,285,10,280);
+  box(K,'90001',238,296,91,151,12,97);box(K,'90001',238,296,91,151,98,183); // wasmachine onder, droogkast erboven
+  for(const z of [38,124])box(K,'78746',296,296.5,104,138,z,z+34);
+  for(const [a,b] of [[88,154],[154,221],[221,288]]){box(K,W,298,300,a+G,b-G,10+G,230-G);box(K,W,298,300,a+G,b-G,230+G,280-G);}
+  box(K,W,298,300,88,288,280,310);box(K,W,234,300,87,88,95,310);box(K,W,234,300,288,290,0,310);
   // zithoek: compacte bank 200 x 90 recht tegenover de tv op de toiletmuur (kijkafstand ca. 2,6 m)
   const Z='meubels',so='e_sofa';box(Z,so,68,268,774,860,8,26);box(Z,so,68,268,840,860,26,78);
   box(Z,so,68,82,770,842,8,58);box(Z,so,254,268,770,842,8,58);
@@ -505,7 +508,7 @@ const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
 
-const EYEF={eyeKitchen:[[325,520,165],[455,90,85]],eyeTable:[[320,1070,165],[490,770,75]],eyeLiving:[[345,1040,165],[165,600,75]],eyeDesk:[[350,860,165],[60,1030,75]],eyeOut:[[440,330,160],[250,1250,110]],
+const EYEF={eyeKitchen:[[430,560,165],[405,90,105]],eyeTable:[[320,1070,165],[490,770,75]],eyeLiving:[[345,1040,165],[165,600,75]],eyeDesk:[[350,860,165],[60,1030,75]],eyeOut:[[440,330,160],[250,1250,110]],
   sideOpen:[[-150,-350,950],[430,430,20]]};
 function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front')Object.assign(EYE,EYEF);
   if(kit==='back')EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
