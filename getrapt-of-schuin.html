@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verbouwing - Design (getrapt)</title>
-<meta name="claude:search" content="Interactieve realistische 3D-viewer van een verbouwd gelijkvloers met een uitbouw aan de tuinkant. Bekijk een getrapte uitbouw met glazen wand en schuin glazen dak, vergelijk met het vorige ontwerp, bekijk vanuit vaste standpunten en wissel afwerkingspaletten. Schakel tussen een keuken achteraan aan de tuin en een eetkeuken vooraan aan de straat. Een soort architectenmaquette of keukenconfigurator.">
+<meta name="claude:search" content="Interactieve realistische 3D-viewer van een verbouwd gelijkvloers met een uitbouw aan de tuinkant. Bekijk een getrapte uitbouw met glazen wand en schuin glazen dak, vergelijk met het vorige ontwerp, bekijk vanuit vaste standpunten en wissel afwerkingspaletten. Schakel tussen een keuken achteraan aan de tuin en een U-vormige keuken vooraan aan de straat. Een soort architectenmaquette of keukenconfigurator.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -85,7 +85,7 @@ button:disabled{opacity:.45;cursor:default}
 <section>
 <h2>View</h2>
 <div class="views">
-<button data-v="eyeTable">Bij de tafel</button><button data-v="eyeLiving">Woonkamer</button>
+<button data-v="eyeKitchen">Keuken</button><button data-v="eyeTable">Bij de tafel</button><button data-v="eyeLiving">Woonkamer</button>
 <button data-v="eyeTerrace" class="on">Terras</button><button data-v="eyeGarden">Vanuit de tuin</button>
 <button data-v="eyeOut">Naar de tuin</button><button data-v="eyeDesk">Bureau</button>
 <button data-v="sideOpen">Vanaf de zijkant</button><button data-v="top">Top</button>
@@ -308,7 +308,7 @@ function splitOpp(list,stride,mats){const out=[];
   return out;}
 let hideOpp=store.get('hideOpp',true);
 let ext=store.get('ext2','h370');
-// plaats van de keuken: 'back' = huidig ontwerp aan de tuin, 'front' = eetkeuken aan de straat (idee 22 dec 2026)
+// plaats van de keuken: 'back' = huidig ontwerp aan de tuin, 'front' = U-keuken aan de straat (idee 22 dec 2026)
 let kit=store.get('kit','back')==='front'?'front':'back';
 const oppOff=()=>hideOpp&&kit==='back'; // vooraan hangt de keuken aan de rechtermuur, dus die blijft staan
 const tableOn={back:false,front:true};
@@ -387,20 +387,20 @@ function extUI(){
 }
 const relook=()=>{extUI();setEye();applyVis();if(EYE[curView])view(curView);};
 $('exts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;ext=b.dataset.e;relook();};
-const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: eetkeuken vooraan, woonkamer aan de tuin']];
+const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: U-keuken vooraan, eettafel aan de tuin']];
 function kitUI(){
   $('kits').innerHTML=KITS.map(([k,l,n])=>`<button type="button" data-k="${k}" class="${k===kit?'on':''}" aria-pressed="${k===kit}">${l}<small>${n}</small></button>`).join('');
-  [[584,290],[584,420]].forEach(([x,y],i)=>warm[i].position.copy(kit==='front'?S2T(x,y,174):S2T(72,i?780:690,176)));
+  [[584,110],[584,260]].forEach(([x,y],i)=>warm[i].position.copy(kit==='front'?S2T(x,y,174):S2T(72,i?780:690,176)));
 }
 function setKit(k){
   if(k===kit||!m)return;
   tableOn[kit]=matOn.e_table!==false;kit=k;store.set('kit',k);
   matOn.e_table=matOn.e_chair=tableOn[k];
   kitUI();setEye();lists();applyVis();
-  view(k==='front'&&!['top','sideOpen'].includes(curView)?'eyeTable':curView);
+  view(k==='front'&&!['top','sideOpen'].includes(curView)?'eyeKitchen':curView);
 }
 $('kits').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKit(b.dataset.k);};
-// Eetkeuken vooraan (SketchUp cm). Voorkamer: x 234-614 (3,80 m), straat y=28, haldeur y 300-388.
+// U-keuken vooraan (SketchUp cm). Voorkamer: x 234-614 (3,80 m), straat y=28, haldeur y 300-388.
 function addFrontKitchen(d){
   if(d.hasFront)return;d.hasFront=true;
   const K='82312',ymin=g=>{let r=1e9;for(let i=1;i<g.pos.length;i+=3)r=Math.min(r,g.pos[i]);return r;};
@@ -416,23 +416,33 @@ function addFrontKitchen(d){
     q([0,0,-1],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]);q([0,0,1],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);};
   const G=.2,kf=(mat,y0,y1,z0,z1)=>box(K,mat,554,556,y0+G,y1-G,z0+G,z1-G); // front met voeg
   const W='e_wall_front',B='e_wall_body',I='e_island_front';
-  // hoge kasten aan de straatkant: koelkast, diepvries, oven + microgolf
+  const T='e_niche_top',base=(x0,x1,y0,y1,z1=91)=>box(K,'e_island_body',x0,x1,y0,y1,10,z1);
+  const sf=(mat,x0,x1,z0,z1)=>box(K,mat,x0+G,x1-G,86,88,z0+G,z1-G);    // front straatkant
+  const lf0=(mat,y0,y1,z0,z1)=>box(K,mat,294,296,y0+G,y1-G,z0+G,z1-G); // front linkerbeen
+  const DR=[[10,40],[40,68],[68,91]];
+  // rechterbeen: kooknis van de straat tot y 330, dan oven, koelkast en diepvries aan de kant van de woonkamer
   box(K,'e_plinth',564,614,28,510,0,10);
-  box(K,B,556,614,28,210,10,280);box(K,W,554,556,28,30,10,310);
-  kf(W,30,90,10,230);kf(W,90,150,10,230);
-  kf(W,150,210,10,80);kf('78746',150,210,80,140);kf('78746',150,210,140,185);kf(W,150,210,185,230);
-  for(const z of [133,179])box(K,'e_handles',550,551.5,156,204,z,z+1.5),box(K,'e_handles',551.5,554,160,161.5,z,z+1.5),box(K,'e_handles',551.5,554,198.5,200,z,z+1.5);
-  // werkblad 3 m met kooknis: hob, voorbereiding, spoelbak, vaatwasser
-  box(K,'e_island_body',556,614,210,391,10,91);box(K,'e_island_body',556,614,391,449,10,68);box(K,'e_island_body',556,614,449,510,10,91);
-  kf(I,210,250,10,91);for(const [a,b] of [[250,330],[330,390]])for(const [z0,z1] of [[10,40],[40,68],[68,91]])kf(I,a,b,z0,z1);
-  kf(I,390,450,10,91);kf(I,450,510,10,91);
-  const T='e_niche_top';box(K,T,553,614,210,397,91,95);box(K,T,553,614,443,510,91,95);box(K,T,553,566,397,443,91,95);box(K,T,600,614,397,443,91,95);
-  box(K,'e_sink',565,601,396,444,70,71);box(K,'e_sink',565,566,396,444,71,91);box(K,'e_sink',600,601,396,444,71,91);box(K,'e_sink',566,600,396,397,71,91);box(K,'e_sink',566,600,443,444,71,91);
-  box(K,'78746',560,608,250,330,95,95.6);
-  box(K,'e_niche',612,614,210,510,95,178);box(K,'e_canopy',558,612,210,510,178,185);
-  box(K,B,556,614,210,510,185,280);for(let y=210;y<510;y+=60)kf(W,y,y+60,185,230);
+  base(556,614,28,330);box(K,B,556,614,330,510,10,280);
+  box(K,I,554,556,88,120,10,91);for(const [a,b] of [[120,180],[180,260],[260,330]])for(const [z0,z1] of DR)kf(I,a,b,z0,z1);
+  kf(W,330,390,10,80);kf('78746',330,390,80,140);kf('78746',330,390,140,185);kf(W,330,390,185,230);
+  for(const z of [133,179])box(K,'e_handles',550,551.5,336,384,z,z+1.5),box(K,'e_handles',551.5,554,340,341.5,z,z+1.5),box(K,'e_handles',551.5,554,378.5,380,z,z+1.5);
+  kf(W,390,450,10,230);kf(W,450,510,10,230);
+  box(K,T,553,614,28,330,91,95);box(K,'78746',560,608,180,260,95,95.6);
+  box(K,'e_niche',612,614,28,330,95,178);box(K,'e_canopy',558,612,28,330,178,185);
+  box(K,B,556,614,28,330,185,280);for(let y=30;y<330;y+=60)kf(W,y,y+60,185,230);
   for(let y=30;y<510;y+=60)kf(W,y,y+60,230,280);
-  box(K,W,554,556,30,510,280,310);box(K,W,553,614,510,512,0,310);
+  box(K,W,554,556,28,30,185,310);box(K,W,554,556,30,510,280,310);box(K,W,553,614,510,512,0,310);
+  // straatkant, onder het raam: spoelbak met vaatwasser rechts ervan
+  box(K,'e_plinth',294,564,28,78,0,10);
+  base(294,390,28,86);base(390,458,28,86,68);base(458,556,28,86);
+  for(const [z0,z1] of DR)sf(I,296,384,z0,z1);sf(I,384,464,10,91);sf(I,464,524,10,91);sf(I,524,554,10,91);
+  box(K,T,234,399,28,89,91,95);box(K,T,449,553,28,89,91,95);box(K,T,399,449,28,41,91,95);box(K,T,399,449,75,89,91,95);
+  const S='e_sink';box(K,S,398,450,40,76,70,71);box(K,S,398,399,40,76,71,91);box(K,S,449,450,40,76,71,91);box(K,S,399,449,40,41,71,91);box(K,S,399,449,75,76,71,91);
+  // linkerbeen: lage kasten tot net voor de haldeur (omlijsting vanaf y 292)
+  box(K,'e_plinth',234,284,28,287,0,10);base(234,294,28,287);
+  for(const [a,b] of [[88,188],[188,287]])for(const [z0,z1] of DR)lf0(I,a,b,z0,z1);
+  box(K,T,234,297,89,290,91,95);box(K,I,234,296,287,289,0,91);
+  box(K,T,234,236,28,290,95,105); // opstand
   // wasmachine en droogkast in een kast aan de linkermuur, bij de leidingen van de huidige keuken
   box(K,'e_plinth',42,92,536,664,0,10);box(K,B,42,100,536,664,10,280);
   for(const y of [536,600]){box(K,W,100,102,y+G,y+64-G,10+G,230-G);box(K,W,100,102,y+G,y+64-G,230+G,280-G);}
@@ -441,15 +451,15 @@ function addFrontKitchen(d){
   for(const a of Object.values(acc))put(a.tags,a.mat,a.pos,a.nrm);
   // bestaande onderdelen verplaatst
   const mv=(g,fn,fl)=>{const p=g.pos.slice(),n=g.nrm.slice();for(let i=0;i<p.length;i+=3){[p[i],p[i+1]]=fn(p[i],p[i+1]);if(fl)n[i]=-n[i];}return [p,n];};
-  const tap=find('e_tap',K);put([K],'e_tap',...mv(tap,(x,y)=>[x+319,y-336]));
-  const tb=find('e_table');put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-154,60+(y-536)*240/327]));
+  {const g=find('e_tap',K),p=[],n=[];for(let i=0;i<g.pos.length;i+=3){p.push(424+g.pos[i+1]-756,326-g.pos[i],g.pos[i+2]);n.push(g.nrm[i+1],-g.nrm[i],g.nrm[i+2]);}put([K],'e_tap',p,n);}
+  // eettafel 240 x 90 achteraan rechts, tussen keuken en tuin (x 400-490, y 650-890), drie stoelen per lange kant
+  const tb=find('e_table');put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-74,650+(y-536)*240/327]));
   const ch=find('e_chair'),L=ch.pos.length/4,cp=[],cn=[];
   {const one={pos:ch.pos.slice(0,L),nrm:ch.nrm.slice(0,L)};let lo=1e9,hi=-1e9;for(let i=1;i<L;i+=3){lo=Math.min(lo,one.pos[i]);hi=Math.max(hi,one.pos[i]);}const mid=(lo+hi)/2;
-   for(const y of [100,180,260])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?884-x:x-154,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
+   for(const y of [690,770,850])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?964-x:x-74,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
   put(['eettafel'],'e_chair',cp,cn);
-  for(const g of src){if(!g.tags.includes('meubels'))continue;
-    if(g.mat==='e_sofa')put(g.tags,g.mat,...mv(g,(x,y)=>[x,y+520]));
-    else if(g.mat==='e_sheer')put(g.tags,g.mat,...mv(g,(x,y)=>[236+(x-236)*314/370,y]));
+  for(const g of src){if(!g.tags.includes('meubels')||g.mat==='e_sofa')continue; // geen hoekbank in dit ontwerp
+    if(g.mat==='e_sheer'){const [p,n]=mv(g,(x,y)=>[236+(x-236)*314/370,y]);for(let i=2;i<p.length;i+=3)p[i]=100+(p[i]-2)*205/303;put(g.tags,g.mat,p,n);} // tot boven het werkblad
     else put(g.tags,g.mat,...mv(g,(x,y)=>[x-194,y+670]));}
   const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
 }
@@ -472,6 +482,7 @@ const V={
   iso:R=>new THREE.Vector3(R*.85,R*.75,R*.75),top:R=>new THREE.Vector3(0,R*1.5,R*.02),
   front:R=>new THREE.Vector3(0,R*.25,R*1.1),back:R=>new THREE.Vector3(0,R*.25,-R*1.1),side:R=>new THREE.Vector3(R*1.2,R*.3,0)};
 const EYE0={
+  eyeKitchen:[[430,590,160],[80,760,105]],
   eyeOut:[[470,520,160],[230,1250,120]],
   eyeDesk:[[330,930,160],[60,1120,95]],
   eyeLiving:[[470,180,162],[190,820,105]],
@@ -486,7 +497,7 @@ const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
 
-const EYEF={eyeTable:[[315,520,160],[490,170,100]],eyeLiving:[[235,1120,160],[430,600,85]],eyeOut:[[440,330,160],[250,1250,110]],
+const EYEF={eyeKitchen:[[325,520,165],[455,90,85]],eyeTable:[[250,1000,160],[450,600,85]],eyeLiving:[[235,1120,160],[430,600,85]],eyeOut:[[440,330,160],[250,1250,110]],
   sideOpen:[[-150,-350,950],[430,430,20]]};
 function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front')Object.assign(EYE,EYEF);
   EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
