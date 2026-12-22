@@ -387,7 +387,7 @@ function extUI(){
 }
 const relook=()=>{extUI();setEye();applyVis();if(EYE[curView])view(curView);};
 $('exts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;ext=b.dataset.e;relook();};
-const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: U-keuken vooraan, eettafel aan de tuin']];
+const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: U-keuken vooraan, eettafel in het midden, zithoek aan de tuin']];
 function kitUI(){
   $('kits').innerHTML=KITS.map(([k,l,n])=>`<button type="button" data-k="${k}" class="${k===kit?'on':''}" aria-pressed="${k===kit}">${l}<small>${n}</small></button>`).join('');
   [[584,110],[584,260]].forEach(([x,y],i)=>warm[i].position.copy(kit==='front'?S2T(x,y,174):S2T(72,i?780:690,176)));
@@ -403,10 +403,10 @@ $('kits').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKit(b.dataset
 // U-keuken vooraan (SketchUp cm). Voorkamer: x 234-614 (3,80 m), straat y=28, haldeur y 300-388.
 function addFrontKitchen(d){
   if(d.hasFront)return;d.hasFront=true;
-  const K='82312',ymin=g=>{let r=1e9;for(let i=1;i<g.pos.length;i+=3)r=Math.min(r,g.pos[i]);return r;};
+  const K='82312',D='86670';
   const src=[...d.groups],find=(mat,tag)=>src.find(g=>g.mat===mat&&(!tag||g.tags.includes(tag)));
-  // wat bij de keuken achteraan hoort; het ingebouwde bureau aan het glas (vanaf y 1048) blijft in beide
-  for(const g of src)if((g.tags.includes(K)&&ymin(g)<1047)||g.tags.includes('eettafel')||g.tags.includes('meubels')||['78273','e_living_floor'].includes(g.mat))g.kp='back';
+  // wat bij de keuken achteraan hoort; ook het ingebouwde bureau en de wasberging horen bij die kastenwand
+  for(const g of src)if(g.tags.includes(K)||g.tags.includes(D)||g.tags.includes('eettafel')||g.tags.includes('meubels')||['78273','e_living_floor'].includes(g.mat))g.kp='back';
   const put=(tags,mat,pos,nrm)=>d.groups.push({tags,mat,pos,nrm,kp:'front'});
   const acc={};
   const box=(tag,mat,x0,x1,y0,y1,z0,z1)=>{const a=acc[tag+'|'+mat]??={tags:tag?[tag]:[],mat,pos:[],nrm:[]};
@@ -440,27 +440,33 @@ function addFrontKitchen(d){
   const S='e_sink';box(K,S,398,450,40,76,70,71);box(K,S,398,399,40,76,71,91);box(K,S,449,450,40,76,71,91);box(K,S,399,449,40,41,71,91);box(K,S,399,449,75,76,71,91);
   // linkerbeen: lage kasten tot net voor de haldeur (omlijsting vanaf y 292)
   box(K,'e_plinth',234,284,28,287,0,10);base(234,294,28,287);
-  for(const [a,b] of [[88,188],[188,287]])for(const [z0,z1] of DR)lf0(I,a,b,z0,z1);
+  for(const [z0,z1] of DR)lf0(I,88,163,z0,z1);
+  lf0(I,163,225,10,91);lf0(I,225,287,10,91); // wasmachine en droogkast onder het werkblad, achter deuren
   box(K,T,234,297,89,290,91,95);box(K,I,234,296,287,289,0,91);
   box(K,T,234,236,28,290,95,105); // opstand
-  // wasmachine en droogkast in een kast aan de linkermuur, bij de leidingen van de huidige keuken
-  box(K,'e_plinth',42,92,536,664,0,10);box(K,B,42,100,536,664,10,280);
-  for(const y of [536,600]){box(K,W,100,102,y+G,y+64-G,10+G,230-G);box(K,W,100,102,y+G,y+64-G,230+G,280-G);}
-  box(K,W,100,102,536,664,280,310);box(K,W,42,103,664,666,0,310);
+  // zithoek aan de tuin: compacte bank 200 x 90 met zicht op de tv aan de linkermuur, de tuin opzij
+  const Z='meubels',so='e_sofa';box(Z,so,274,360,850,1050,8,26);box(Z,so,340,360,850,1050,26,78);
+  box(Z,so,270,342,850,864,8,58);box(Z,so,270,342,1036,1050,8,58);
+  for(const y of [864.5,950.5]){box(Z,so,270,340,y,y+85,27,44);box(Z,so,326,341,y+1,y+84,45,82);}
+  // los bureau 140 x 60 in de nis achter het toilet, tegen de linkermuur: daglicht van opzij
+  box(D,'e_table',42,102,590,730,72,75);box(D,'e_table',44,100,592,632,54,71.8);
+  for(const x of [45,96])for(const y of [593,724])box(D,'78745',x,x+3,y,y+3,0,72);
+  box('','e_walls',42,102.2,526,536,0,230); // uitsparing achter de vroegere kastenwand dicht
   box('','e_walls',41.5,42,536,834,0,230); // muur achter de vroegere kastenwand
   for(const a of Object.values(acc))put(a.tags,a.mat,a.pos,a.nrm);
   // bestaande onderdelen verplaatst
   const mv=(g,fn,fl)=>{const p=g.pos.slice(),n=g.nrm.slice();for(let i=0;i<p.length;i+=3){[p[i],p[i+1]]=fn(p[i],p[i+1]);if(fl)n[i]=-n[i];}return [p,n];};
   {const g=find('e_tap',K),p=[],n=[];for(let i=0;i<g.pos.length;i+=3){p.push(424+g.pos[i+1]-756,326-g.pos[i],g.pos[i+2]);n.push(g.nrm[i+1],-g.nrm[i],g.nrm[i+2]);}put([K],'e_tap',p,n);}
-  // eettafel 240 x 90 achteraan rechts, tussen keuken en tuin (x 400-490, y 650-890), drie stoelen per lange kant
-  const tb=find('e_table');put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-74,650+(y-536)*240/327]));
+  for(const g of src)if(g.tags.includes(D)&&Array.isArray(g.v))put([D],g.mat,...mv(g,(x,y)=>[x,y-480])); // bestaande bureaustoel
+  // eettafel 240 x 90 vlak achter de keuken (x 425-515, y 585-825), drie stoelen per lange kant
+  const tb=find('e_table');put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-49,585+(y-536)*240/327]));
   const ch=find('e_chair'),L=ch.pos.length/4,cp=[],cn=[];
   {const one={pos:ch.pos.slice(0,L),nrm:ch.nrm.slice(0,L)};let lo=1e9,hi=-1e9;for(let i=1;i<L;i+=3){lo=Math.min(lo,one.pos[i]);hi=Math.max(hi,one.pos[i]);}const mid=(lo+hi)/2;
-   for(const y of [690,770,850])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?964-x:x-74,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
+   for(const y of [625,705,785])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?989-x:x-49,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
   put(['eettafel'],'e_chair',cp,cn);
   for(const g of src){if(!g.tags.includes('meubels')||g.mat==='e_sofa')continue; // geen hoekbank in dit ontwerp
     if(g.mat==='e_sheer'){const [p,n]=mv(g,(x,y)=>[236+(x-236)*314/370,y]);for(let i=2;i<p.length;i+=3)p[i]=100+(p[i]-2)*205/303;put(g.tags,g.mat,p,n);} // tot boven het werkblad
-    else put(g.tags,g.mat,...mv(g,(x,y)=>[x-194,y+670]));}
+    else put(g.tags,g.mat,...mv(g,(x,y)=>[x-194,y+786]));}
   const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
 }
 $('pals').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=b.dataset.p;refresh();};
@@ -497,10 +503,10 @@ const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
 
-const EYEF={eyeKitchen:[[325,520,165],[455,90,85]],eyeTable:[[250,1000,160],[450,600,85]],eyeLiving:[[235,1120,160],[430,600,85]],eyeOut:[[440,330,160],[250,1250,110]],
+const EYEF={eyeKitchen:[[325,520,165],[455,90,85]],eyeTable:[[590,950,165],[400,560,75]],eyeLiving:[[95,1160,160],[400,720,75]],eyeDesk:[[340,800,165],[60,650,75]],eyeOut:[[440,330,160],[250,1250,110]],
   sideOpen:[[-150,-350,950],[430,430,20]]};
 function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front')Object.assign(EYE,EYEF);
-  EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
+  if(kit==='back')EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
 setEye();
 let anim=null;
 function target(k){
