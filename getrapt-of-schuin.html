@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verbouwing - Design (getrapt)</title>
-<meta name="claude:search" content="Interactieve realistische 3D-viewer van een verbouwd gelijkvloers met een uitbouw aan de tuinkant. Bekijk een getrapte uitbouw met glazen wand en schuin glazen dak, vergelijk met het vorige ontwerp, bekijk vanuit vaste standpunten en wissel afwerkingspaletten. Een soort architectenmaquette of keukenconfigurator.">
+<meta name="claude:search" content="Interactieve realistische 3D-viewer van een verbouwd gelijkvloers met een uitbouw aan de tuinkant. Bekijk een getrapte uitbouw met glazen wand en schuin glazen dak, vergelijk met het vorige ontwerp, bekijk vanuit vaste standpunten en wissel afwerkingspaletten. Schakel tussen een keuken achteraan aan de tuin en een eetkeuken vooraan aan de straat. Een soort architectenmaquette of keukenconfigurator.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -67,6 +67,10 @@ button:disabled{opacity:.45;cursor:default}
 <main>
 <div class="stage" id="stage"><div class="palnav" id="palnav" hidden><button type="button" id="palprev" aria-label="Vorig ontwerp">‹</button><div class="cur" id="palcur" aria-live="polite"></div><button type="button" id="palnext" aria-label="Volgend ontwerp">›</button></div><div id="status">Loading model…</div><div class="hint">Drag to orbit · right-drag to pan · scroll to zoom</div></div>
 <aside>
+<section id="kitbox">
+<h2>Plaats van de keuken</h2>
+<div class="exts" id="kits"></div>
+</section>
 <section id="extbox">
 <h2>Uitbreiding</h2>
 <div class="exts" id="exts"></div>
@@ -215,7 +219,7 @@ function phys(key,mt){
   if(/kalkverf|pleister|gekaleid/.test(s))o.r=.95;
   if(/wol|linnen|fluweel|stof|bouclé|leder/.test(s)){o.r=/leder/.test(s)?.55:1;o.fab=!/leder/.test(s);}
   if(key==='e_tap'||key==='e_handles'||key==='e_sink'||/messing|brons|nikkel|inox|aluminium|metaal|staal/.test(s)&&!/geschilderd|gelakt/.test(s)){
-    if(key!=='e_floor'&&key!=='e_walls'){o.m=1;o.r=/mat zwart/.test(s)?.55:/ongelakt|gepolijst/.test(s)?.25:.36;}}
+    if(key!=='e_floor'&&key!=='e_walls'&&T!=='wood'){o.m=1;o.r=/mat zwart/.test(s)?.55:/ongelakt|gepolijst/.test(s)?.25:.36;}}
   if(key==='e_beams'){o.m=0;o.r=.55;}
   if(/schrijnwerk/.test(s)){o.m=.4;o.r=.45;}
   if(/zwart glas/.test(s)){o.m=0;o.r=.06;}
@@ -241,8 +245,8 @@ function eff(){ // palette + per-element choices
 }
 function applyVis(){
   const real=mode==='real';
-  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext);o.visible=t&&!(hideOpp&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mat]!==false);}
-  for(const o of garden.children)if(o.userData.opp)o.visible=!hideOpp;
+  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext)&&inL(o.userData.kp,kit);o.visible=t&&!(oppOff()&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mat]!==false);}
+  for(const o of garden.children)if(o.userData.opp)o.visible=!oppOff();
   garden.visible=real;redraw();
 }
 let envTex=null;
@@ -304,6 +308,11 @@ function splitOpp(list,stride,mats){const out=[];
   return out;}
 let hideOpp=store.get('hideOpp',true);
 let ext=store.get('ext2','h370');
+// plaats van de keuken: 'back' = huidig ontwerp aan de tuin, 'front' = eetkeuken aan de straat (idee 22 dec 2026)
+let kit=store.get('kit','back')==='front'?'front':'back';
+const oppOff=()=>hideOpp&&kit==='back'; // vooraan hangt de keuken aan de rechtermuur, dus die blijft staan
+const tableOn={back:false,front:true};
+
 const inL=(x,c)=>!x||x===c||(Array.isArray(x)&&x.includes(c));
 function build(){
   for(const o of objs){o.geometry.dispose();o.material.dispose();root.remove(o);}objs=[];
@@ -324,7 +333,7 @@ function build(){
       mat=new THREE.MeshStandardMaterial({...common,map:fabric?null:map,bumpMap:map,bumpScale:fabric?1.5:ph.bump,color:new THREE.Color(map&&!fabric?'#fff':rgb(mt.color)),roughness:ph.r,metalness:ph.m,envMapIntensity:1,opacity:mt.alpha<1?.14:1});
       if(mt.alpha<1){mat.roughness=.03;mat.metalness=0;mat.envMapIntensity=.7;mat.opacity=.1;mat.color.set('#e8f0f2');}
     }else mat=new THREE.MeshLambertMaterial({...common,map,color:new THREE.Color(map?'#fff':rgb(mt.color)),opacity:Math.max(mt.alpha,.25)});
-    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,k:g.k||null,b:g.b||null};root.add(o);objs.push(o);
+    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,kp:g.kp||null,k:g.k||null,b:g.b||null};root.add(o);objs.push(o);
   }
   for(const e of splitOpp(m.edges,6,null)){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(conv(e.pos),3));
@@ -337,11 +346,11 @@ function lists(){
   const tagIds=Object.keys(m.tags);const prev=tagOn;tagOn={};
   for(const k of tagIds)tagOn[k]=k in prev?prev[k]:!m.tags[k].hidden;
   $('tags').innerHTML=tagIds.length?tagIds.map(k=>`<label><input type="checkbox" data-t="${esc(k)}" ${tagOn[k]?'checked':''}>${esc(m.tags[k].name)}${m.tags[k].hidden?' <small>hidden in file</small>':''}</label>`).join(''):'';
-  $('tags').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="opp" ${hideOpp?'':'checked'}>Muur tegenover de keuken</label>`);
-  for(const [lab,ks] of MAT_TOGGLES){const on=ks.some(k=>k in matOn?matOn[k]!==false:!HIDE_MATS.has(k));$('tags').insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-mm="${ks.join(',')}" ${on?'checked':''}>${esc(lab)}</label>`);}
+  $('tags').insertAdjacentHTML('beforeend',`<label ${kit==='front'?'hidden style="display:none"':''}><input type="checkbox" id="opp" ${hideOpp?'':'checked'}>Muur tegenover de keuken</label>`);
+  for(const [lab,ks] of MAT_TOGGLES){const on=ks.some(k=>k in matOn?matOn[k]!==false:!HIDE_MATS.has(k)||tableOn[kit]);$('tags').insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-mm="${ks.join(',')}" ${on?'checked':''}>${esc(lab)}</label>`);}
   const mc={};for(const g of m.groups){const k=String(g.mat);mc[k]=(mc[k]||0)+g.pos.length/9;}
   const prevM=matOn;matOn={};const mk=Object.keys(mc).sort((a,b)=>mc[b]-mc[a]);const E=eff();
-  $('mats').innerHTML=mk.map(k=>{const po=E[k];const mt=po?{...m.materials[k],...po}:(m.materials[k]||{color:[226,224,218],name:'Standaard (geen materiaal)'});matOn[k]=k in prevM?prevM[k]!==false:!HIDE_MATS.has(k);
+  $('mats').innerHTML=mk.map(k=>{const po=E[k];const mt=po?{...m.materials[k],...po}:(m.materials[k]||{color:[226,224,218],name:'Standaard (geen materiaal)'});matOn[k]=k in prevM?prevM[k]!==false:!HIDE_MATS.has(k)||tableOn[kit];
     return `<label><input type="checkbox" data-m="${esc(k)}" ${matOn[k]?'checked':''}><span class="sw" style="background:rgb(${mt.color.map(Number).join(',')})"></span>${esc((mt.name||'').replace(/_/g,' '))}<small>${mc[k]}</small></label>`}).join('');
   $('matbox').open=!tagIds.length;
 }
@@ -378,6 +387,72 @@ function extUI(){
 }
 const relook=()=>{extUI();setEye();applyVis();if(EYE[curView])view(curView);};
 $('exts').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;ext=b.dataset.e;relook();};
+const KITS=[['back','Achteraan, aan de tuin','huidig ontwerp: kastenwand met kookeiland'],['front','Vooraan, aan de straat','idee: eetkeuken vooraan, woonkamer aan de tuin']];
+function kitUI(){
+  $('kits').innerHTML=KITS.map(([k,l,n])=>`<button type="button" data-k="${k}" class="${k===kit?'on':''}" aria-pressed="${k===kit}">${l}<small>${n}</small></button>`).join('');
+  [[584,290],[584,420]].forEach(([x,y],i)=>warm[i].position.copy(kit==='front'?S2T(x,y,174):S2T(72,i?780:690,176)));
+}
+function setKit(k){
+  if(k===kit||!m)return;
+  tableOn[kit]=matOn.e_table!==false;kit=k;store.set('kit',k);
+  matOn.e_table=matOn.e_chair=tableOn[k];
+  kitUI();setEye();lists();applyVis();
+  view(k==='front'&&!['top','sideOpen'].includes(curView)?'eyeTable':curView);
+}
+$('kits').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKit(b.dataset.k);};
+// Eetkeuken vooraan (SketchUp cm). Voorkamer: x 234-614 (3,80 m), straat y=28, haldeur y 300-388.
+function addFrontKitchen(d){
+  if(d.hasFront)return;d.hasFront=true;
+  const K='82312',ymin=g=>{let r=1e9;for(let i=1;i<g.pos.length;i+=3)r=Math.min(r,g.pos[i]);return r;};
+  const src=[...d.groups],find=(mat,tag)=>src.find(g=>g.mat===mat&&(!tag||g.tags.includes(tag)));
+  // wat bij de keuken achteraan hoort; het ingebouwde bureau aan het glas (vanaf y 1048) blijft in beide
+  for(const g of src)if((g.tags.includes(K)&&ymin(g)<1047)||g.tags.includes('eettafel')||g.tags.includes('meubels')||['78273','e_living_floor'].includes(g.mat))g.kp='back';
+  const put=(tags,mat,pos,nrm)=>d.groups.push({tags,mat,pos,nrm,kp:'front'});
+  const acc={};
+  const box=(tag,mat,x0,x1,y0,y1,z0,z1)=>{const a=acc[tag+'|'+mat]??={tags:tag?[tag]:[],mat,pos:[],nrm:[]};
+    const q=(n,...p)=>{for(const i of [0,1,2,0,2,3]){a.pos.push(...p[i]);a.nrm.push(...n);}};
+    q([-1,0,0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]);q([1,0,0],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);
+    q([0,-1,0],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);q([0,1,0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]);
+    q([0,0,-1],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]);q([0,0,1],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);};
+  const G=.2,kf=(mat,y0,y1,z0,z1)=>box(K,mat,554,556,y0+G,y1-G,z0+G,z1-G); // front met voeg
+  const W='e_wall_front',B='e_wall_body',I='e_island_front';
+  // hoge kasten aan de straatkant: koelkast, diepvries, oven + microgolf
+  box(K,'e_plinth',564,614,28,510,0,10);
+  box(K,B,556,614,28,210,10,280);box(K,W,554,556,28,30,10,310);
+  kf(W,30,90,10,230);kf(W,90,150,10,230);
+  kf(W,150,210,10,80);kf('78746',150,210,80,140);kf('78746',150,210,140,185);kf(W,150,210,185,230);
+  for(const z of [133,179])box(K,'e_handles',550,551.5,156,204,z,z+1.5),box(K,'e_handles',551.5,554,160,161.5,z,z+1.5),box(K,'e_handles',551.5,554,198.5,200,z,z+1.5);
+  // werkblad 3 m met kooknis: hob, voorbereiding, spoelbak, vaatwasser
+  box(K,'e_island_body',556,614,210,391,10,91);box(K,'e_island_body',556,614,391,449,10,68);box(K,'e_island_body',556,614,449,510,10,91);
+  kf(I,210,250,10,91);for(const [a,b] of [[250,330],[330,390]])for(const [z0,z1] of [[10,40],[40,68],[68,91]])kf(I,a,b,z0,z1);
+  kf(I,390,450,10,91);kf(I,450,510,10,91);
+  const T='e_niche_top';box(K,T,553,614,210,397,91,95);box(K,T,553,614,443,510,91,95);box(K,T,553,566,397,443,91,95);box(K,T,600,614,397,443,91,95);
+  box(K,'e_sink',565,601,396,444,70,71);box(K,'e_sink',565,566,396,444,71,91);box(K,'e_sink',600,601,396,444,71,91);box(K,'e_sink',566,600,396,397,71,91);box(K,'e_sink',566,600,443,444,71,91);
+  box(K,'78746',560,608,250,330,95,95.6);
+  box(K,'e_niche',612,614,210,510,95,178);box(K,'e_canopy',558,612,210,510,178,185);
+  box(K,B,556,614,210,510,185,280);for(let y=210;y<510;y+=60)kf(W,y,y+60,185,230);
+  for(let y=30;y<510;y+=60)kf(W,y,y+60,230,280);
+  box(K,W,554,556,30,510,280,310);box(K,W,553,614,510,512,0,310);
+  // wasmachine en droogkast in een kast aan de linkermuur, bij de leidingen van de huidige keuken
+  box(K,'e_plinth',42,92,536,664,0,10);box(K,B,42,100,536,664,10,280);
+  for(const y of [536,600]){box(K,W,100,102,y+G,y+64-G,10+G,230-G);box(K,W,100,102,y+G,y+64-G,230+G,280-G);}
+  box(K,W,100,102,536,664,280,310);box(K,W,42,103,664,666,0,310);
+  box('','e_walls',41.5,42,536,834,0,230); // muur achter de vroegere kastenwand
+  for(const a of Object.values(acc))put(a.tags,a.mat,a.pos,a.nrm);
+  // bestaande onderdelen verplaatst
+  const mv=(g,fn,fl)=>{const p=g.pos.slice(),n=g.nrm.slice();for(let i=0;i<p.length;i+=3){[p[i],p[i+1]]=fn(p[i],p[i+1]);if(fl)n[i]=-n[i];}return [p,n];};
+  const tap=find('e_tap',K);put([K],'e_tap',...mv(tap,(x,y)=>[x+319,y-336]));
+  const tb=find('e_table');put(['eettafel'],'e_table',...mv(tb,(x,y)=>[x-154,60+(y-536)*240/327]));
+  const ch=find('e_chair'),L=ch.pos.length/4,cp=[],cn=[];
+  {const one={pos:ch.pos.slice(0,L),nrm:ch.nrm.slice(0,L)};let lo=1e9,hi=-1e9;for(let i=1;i<L;i+=3){lo=Math.min(lo,one.pos[i]);hi=Math.max(hi,one.pos[i]);}const mid=(lo+hi)/2;
+   for(const y of [100,180,260])for(const right of [false,true]){const [p,n]=mv(one,(x,yy)=>[right?884-x:x-154,yy-mid+y],right);for(const v of p)cp.push(v);for(const v of n)cn.push(v);}}
+  put(['eettafel'],'e_chair',cp,cn);
+  for(const g of src){if(!g.tags.includes('meubels'))continue;
+    if(g.mat==='e_sofa')put(g.tags,g.mat,...mv(g,(x,y)=>[x,y+520]));
+    else if(g.mat==='e_sheer')put(g.tags,g.mat,...mv(g,(x,y)=>[236+(x-236)*314/370,y]));
+    else put(g.tags,g.mat,...mv(g,(x,y)=>[x-194,y+670]));}
+  const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
+}
 $('pals').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=b.dataset.p;refresh();};
 function stepPal(n){const ks=Object.keys(m?.palettes||{});if(ks.length<2)return;const i=ks.indexOf(pal);pal=ks[(i+n+ks.length)%ks.length];refresh();
   if(!matchMedia('(max-width:760px)').matches)document.querySelector(`#pals [data-p="${pal}"]`)?.scrollIntoView({block:'nearest'});}
@@ -411,7 +486,9 @@ const EYE={};
 // in de nieuwe varianten staat de camera 'bij de tafel' in de ondiepe erker rechts (1,43 m)
 const EYEV={eyeTable:[[565,925,160],[80,560,115]]};
 
-function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);
+const EYEF={eyeTable:[[315,520,160],[490,170,100]],eyeLiving:[[235,1120,160],[430,600,85]],eyeOut:[[440,330,160],[250,1250,110]],
+  sideOpen:[[-150,-350,950],[430,430,20]]};
+function setEye(){for(const k in EYE)delete EYE[k];Object.assign(EYE,EYE0);if(ext!=='old')Object.assign(EYE,EYEV);if(kit==='front')Object.assign(EYE,EYEF);
   EYE.eyeDesk=ext==='g278'?[[220,880,150],[400,1030,80]]:ext==='old'?[[380,880,150],[580,1000,80]]:[[400,960,160],[60,1120,95]];}
 setEye();
 let anim=null;
@@ -427,7 +504,7 @@ function view(k,instant){
   const [p,t]=target(k);
   anim={p0:cam.position.clone(),t0:ctl.target.clone(),f0:cam.fov,f:EYE[k]?60:40,p,t,s:(instant||matchMedia('(prefers-reduced-motion: reduce)').matches)?-1e9:performance.now()};
 }
-document.querySelectorAll('.views').forEach(el=>el.onclick=e=>{const k=e.target.dataset?.v;if(k){if(k==='sideOpen'&&!hideOpp)setOpp(true);view(k);}});
+document.querySelectorAll('.views').forEach(el=>el.onclick=e=>{const k=e.target.dataset?.v;if(k){if(k==='sideOpen'&&kit==='back'&&!hideOpp)setOpp(true);view(k);}});
 let loading=0;
 async function show(id){
   const des=DESIGNS.find(x=>x[0]===id)||DESIGNS[0];id=des[0];
@@ -575,7 +652,7 @@ async function show(id){
   if(first&&store.get('palreset','')!=='2026-12-10z'){store.set('pal2','Z');store.set('palreset','2026-12-10z');} // eenmalig: openen op het nieuwe ontwerp Z
   if(first){pal=store.get('pal2',null);const sm=store.get('mix2',{});for(const G of m.mixgroups||[])if(sm[G.id]&&G.options.some(o=>o.id===sm[G.id]))mix[G.id]=sm[G.id];}
   c.set((box[0][0]+box[1][0])/2,(box[0][2]+box[1][2])/2,-(box[0][1]+box[1][1])/2);
-  buildGarden();extUI();setEye();palUI();setupMode();build();lists();applyVis();
+  addFrontKitchen(data);buildGarden();extUI();kitUI();setEye();palUI();setupMode();build();lists();applyVis();
   $('title').textContent=des[1];
   document.title='Verbouwing - Design (getrapt)';
   $('sub').textContent=des[2];
@@ -602,7 +679,7 @@ renderer.setAnimationLoop(now=>{
   for(const o of garden.children)if(o.userData.ceiling)o.visible=cam.position.y<305&&cam.position.z>-1204&&cam.position.z<0&&cam.position.x>28&&cam.position.x<628;
   if(mode==='real')composer.render();else renderer.render(scene,cam);
 });
-window.__cvr={setExt:k=>{ext=k;extUI();setEye();applyVis();},setOpt:()=>{},shot:()=>{if(mode==='real')composer.render();else renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');},view,setMode:k=>{mode=k;refresh();},setPal:k=>{pal=k;refresh();},setMix:(g,v)=>{mix[g]=v;refresh();}};
+window.__cvr={setKit,setExt:k=>{ext=k;extUI();setEye();applyVis();},setOpt:()=>{},shot:()=>{if(mode==='real')composer.render();else renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');},view,setMode:k=>{mode=k;refresh();},setPal:k=>{pal=k;refresh();},setMix:(g,v)=>{mix[g]=v;refresh();}};
 show(location.hash.slice(1)||'ontwerp-6-materialen');
 }
 </script>
