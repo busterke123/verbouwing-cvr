@@ -151,11 +151,19 @@ function mkTex(t){
   const A=t.a||[200,200,200],B=t.b||A,mix=(k)=>A.map((v,i)=>Math.round(v+(B[i]-v)*k));
   const k2=N/512; // keep the 512px look at higher resolution
   g.fillStyle=rgb(A);g.fillRect(0,0,N,N);let world=t.s;
-  if(t.t==='wood'){
+  if(t.t==='clay'){ // leempleister met strovezels
+    for(let i=0;i<70;i++){const x=r()*N,y=r()*N,R=(40+r()*110)*k2,gr=g.createRadialGradient(x,y,0,x,y,R),c=mix(r());gr.addColorStop(0,`rgba(${c},.16)`);gr.addColorStop(1,`rgba(${c},0)`);g.globalAlpha=1;g.fillStyle=gr;
+      for(const ox of[-N,0,N])for(const oy of[-N,0,N]){g.save();g.translate(ox,oy);g.fillRect(x-R,y-R,2*R,2*R);g.restore();}}
+    for(let i=0;i<5000;i++){g.globalAlpha=.06+r()*.12;g.fillStyle=r()<.5?rgb(B):'#fff';const z=(.5+r()*1.4)*k2;g.fillRect(r()*N,r()*N,z,z);}
+    for(let i=0;i<260;i++){const x=r()*N,y=r()*N,h=r()*6.28,l=(3+r()*8)*k2;g.globalAlpha=.10+r()*.16;g.strokeStyle=rgb(r()<.6?B:A.map(v=>Math.min(255,v+22)));g.lineWidth=(.5+r()*.6)*k2;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(h)*l,y+Math.sin(h)*l);g.stroke();}
+  }else if(t.t==='wood'){
     for(let i=0;i<110;i++){const x=r()*N,w=(0.6+r()*2.6)*k2,k=r();g.strokeStyle=rgb(mix(.35+k*.65));g.globalAlpha=.07+r()*.2;g.lineWidth=w;
       const ph=r()*6,amp=r()*2.5*k2;for(const off of[0,N,-N]){g.beginPath();for(let y=0;y<=N;y+=16){const xx=x+off+Math.sin(y/(90*k2)+ph)*amp;y?g.lineTo(xx,y):g.moveTo(xx,y);}g.stroke();}}
     for(let i=0;i<40;i++){g.globalAlpha=.06;g.fillStyle='#fff';g.fillRect(r()*N,0,(1+r()*6)*k2,N);}
     if(t.p){const n=Math.round(t.s/t.p),w=N/n;for(let i=0;i<n;i++){
+      if(t.koshi){ // verticale latten met een smalle schaduwvoeg
+        const gp=w*.2;g.globalAlpha=.16;g.fillStyle=r()<.5?'#fff':rgb(B);g.fillRect(i*w+gp,0,w-gp,N);g.globalAlpha=1;g.fillStyle=rgb(B.map(c=>c*.78|0));g.fillRect(i*w,0,gp,N);
+        g.globalAlpha=.35;g.fillStyle='#fff';g.fillRect(i*w+gp,0,1.5*k2,N);continue;}
       if(t.p<6){ // gefreesde ribbels: rond profiel
         const gr=g.createLinearGradient(i*w,0,(i+1)*w,0);gr.addColorStop(0,'rgba(0,0,0,.13)');gr.addColorStop(.18,'rgba(0,0,0,0)');gr.addColorStop(.5,'rgba(255,255,255,.14)');gr.addColorStop(.82,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.13)');
         g.globalAlpha=1;g.fillStyle=gr;g.fillRect(i*w,0,w,N);continue;}
@@ -200,8 +208,10 @@ function mkTex(t){
   g.globalAlpha=1;const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=renderer.capabilities.getMaxAnisotropy();
   return texCache[key]={tx,world};
 }
-function uvs(pos,nrm,world,swap){
+function uvs(pos,nrm,world,swap,gr){
   const uv=new Float32Array(pos.length/3*2);
+  if(gr){ // vaste nerfrichting (balken, latten, vlonder)
+    const z=gr[2]?1:0;for(let i=0,j=0;i<pos.length;i+=3,j+=2){const x=pos[i],y=pos[i+1],h=pos[i+2];uv[j]=(z?x+y:-gr[1]*x+gr[0]*y+h)/world;uv[j+1]=(z?h:gr[0]*x+gr[1]*y)/world;}return uv;}
   for(let i=0,j=0;i<pos.length;i+=3,j+=2){const ax=Math.abs(nrm[i]),ay=Math.abs(nrm[i+1]),az=Math.abs(nrm[i+2]);let a,b;
     if(az>=ax&&az>=ay){a=pos[i];b=pos[i+1];}else if(ax>=ay){a=pos[i+1];b=pos[i+2];}else{a=pos[i];b=pos[i+2];}
     if(swap)[a,b]=[b,a];uv[j]=a/world;uv[j+1]=b/world;}
@@ -211,7 +221,7 @@ function uvs(pos,nrm,world,swap){
 function phys(key,mt){
   const s=((mt.spec||'')+' '+(mt.name||'')).toLowerCase();const o={r:.7,m:0,bump:0};
   const T=mt.tex?.t;
-  if(T==='wood'){o.r=.62;o.bump=.5;}else if(T==='stone'){o.r=.42;o.bump=.25;}else if(T==='terrazzo'){o.r=.36;o.bump=.15;}else if(T==='tile'){o.r=.3;o.bump=1.4;}else if(T==='brick'){o.r=.95;o.bump=2.5;}else if(T==='stack'){o.r=.08;o.bump=1.6;}
+  if(T==='wood'){o.r=.62;o.bump=.5;}else if(T==='stone'){o.r=.42;o.bump=.25;}else if(T==='terrazzo'){o.r=.36;o.bump=.15;}else if(T==='tile'){o.r=.3;o.bump=1.4;}else if(T==='brick'){o.r=.95;o.bump=2.5;}else if(T==='clay'){o.r=.95;o.bump=.8;}else if(T==='stack'){o.r=.08;o.bump=1.6;}
   if(/gelakt|lak /.test(s)){o.r=.48;}
   if(/marmer/.test(s))o.r=.28;
   if(/leathered/.test(s))o.r=.72;
@@ -245,7 +255,7 @@ function eff(){ // palette + per-element choices
 }
 function applyVis(){
   const real=mode==='real';
-  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext)&&inL(o.userData.kp,kit);o.visible=t&&!(oppOff()&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mat]!==false);}
+  for(const o of objs){const t=o.userData.tags.every(k=>tagOn[k])&&inL(o.userData.v,ext)&&inL(o.userData.kp,kit)&&inL(o.userData.pl,pal)&&!(o.userData.npl&&o.userData.npl.includes(pal));o.visible=o.userData.on=t&&!(oppOff()&&o.userData.opp)&&(o.userData.edge?showEdges&&!real:matOn[o.userData.mf||o.userData.mat]!==false);}
   for(const o of garden.children)if(o.userData.opp)o.visible=!oppOff();
   garden.visible=real;redraw();
 }
@@ -325,15 +335,16 @@ function build(){
     geo.setAttribute('normal',new THREE.BufferAttribute(fixN(conv(g.pos),conv(g.nrm)),3));
     let tex=mt.tex,map=null;const ph=phys(String(g.mat),mt);
     if(!tex&&real&&ph.fab)tex={t:'fabric',s:4};
-    if(tex){const T=mkTex(tex);map=T.tx;geo.setAttribute('uv',new THREE.BufferAttribute(uvs(g.pos,g.nrm,T.world,tex.dir==='h'),2));}
+    if(tex){const T=mkTex(tex);map=T.tx;geo.setAttribute('uv',new THREE.BufferAttribute(uvs(g.pos,g.nrm,T.world,tex.dir==='h',g.gr),2));}
     const common={side:THREE.DoubleSide,transparent:mt.alpha<1,depthWrite:mt.alpha>=1,clippingPlanes:[clip],clipShadows:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1};
     let mat;
     if(real){
       const fabric=tex?.t==='fabric';
       mat=new THREE.MeshStandardMaterial({...common,map:fabric?null:map,bumpMap:map,bumpScale:fabric?1.5:ph.bump,color:new THREE.Color(map&&!fabric?'#fff':rgb(mt.color)),roughness:ph.r,metalness:ph.m,envMapIntensity:1,opacity:mt.alpha<1?.14:1});
+      if(mt.glow){mat.emissive=new THREE.Color(rgb(mt.color));mat.emissiveIntensity=mt.glow;}
       if(mt.alpha<1){mat.roughness=.03;mat.metalness=0;mat.envMapIntensity=.7;mat.opacity=.1;mat.color.set('#e8f0f2');}
     }else mat=new THREE.MeshLambertMaterial({...common,map,color:new THREE.Color(map?'#fff':rgb(mt.color)),opacity:Math.max(mt.alpha,.25)});
-    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,kp:g.kp||null,k:g.k||null,b:g.b||null};root.add(o);objs.push(o);
+    const o=new THREE.Mesh(geo,mat);o.castShadow=mt.alpha>=1;o.receiveShadow=true;o.userData={tags:g.tags,mat:String(g.mat),opp:!!g.opp,v:g.v||null,kp:g.kp||null,k:g.k||null,b:g.b||null,pl:g.pl||null,npl:g.npl||null,cj:!!g.cj,mf:g.mf||null};root.add(o);objs.push(o);
   }
   for(const e of splitOpp(m.edges,6,null)){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(conv(e.pos),3));
@@ -348,7 +359,7 @@ function lists(){
   $('tags').innerHTML=tagIds.length?tagIds.map(k=>`<label><input type="checkbox" data-t="${esc(k)}" ${tagOn[k]?'checked':''}>${esc(m.tags[k].name)}${m.tags[k].hidden?' <small>hidden in file</small>':''}</label>`).join(''):'';
   $('tags').insertAdjacentHTML('beforeend',`<label ${kit==='front'?'hidden style="display:none"':''}><input type="checkbox" id="opp" ${hideOpp?'':'checked'}>Muur tegenover de keuken</label>`);
   for(const [lab,ks] of MAT_TOGGLES){const on=ks.some(k=>k in matOn?matOn[k]!==false:!HIDE_MATS.has(k)||tableOn[kit]);$('tags').insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-mm="${ks.join(',')}" ${on?'checked':''}>${esc(lab)}</label>`);}
-  const mc={};for(const g of m.groups){const k=String(g.mat);mc[k]=(mc[k]||0)+g.pos.length/9;}
+  const mc={};for(const g of m.groups){if(!inL(g.pl,pal)||g.npl&&g.npl.includes(pal))continue;const k=String(g.mat);mc[k]=(mc[k]||0)+g.pos.length/9;}
   const prevM=matOn;matOn={};const mk=Object.keys(mc).sort((a,b)=>mc[b]-mc[a]);const E=eff();
   $('mats').innerHTML=mk.map(k=>{const po=E[k];const mt=po?{...m.materials[k],...po}:(m.materials[k]||{color:[226,224,218],name:'Standaard (geen materiaal)'});matOn[k]=k in prevM?prevM[k]!==false:!HIDE_MATS.has(k)||tableOn[kit];
     return `<label><input type="checkbox" data-m="${esc(k)}" ${matOn[k]?'checked':''}><span class="sw" style="background:rgb(${mt.color.map(Number).join(',')})"></span>${esc((mt.name||'').replace(/_/g,' '))}<small>${mc[k]}</small></label>`}).join('');
@@ -483,6 +494,66 @@ function addFrontKitchen(d){
     g.kp='back';put(g.tags,g.mat,p,n,g.v);}
   const lf=find('e_living_floor');put([],'e_floor',lf.pos.slice(),lf.nrm.slice());
 }
+// M · Minka (26 dec 2026): onderdelen die alleen bij deze afwerking horen (SketchUp cm)
+function addMinka(d){
+  if(d.hasMinka)return;d.hasMinka=true;
+  const K='82312',X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
+  Object.assign(d.materials,{
+    e_joist:{name:'Plafondbalkjes (zichtbaar)',color:[120,86,58],alpha:1},
+    e_shoji:{name:'Shoji, papier',color:[246,236,214],alpha:1},
+    e_kumiko:{name:'Shoji en lampen, latwerk',color:[190,132,84],alpha:1},
+    e_lamp:{name:'Papieren lampen',color:[255,232,196],alpha:1},
+    e_cord:{name:'Snoer lampen',color:[34,30,27],alpha:1},
+    e_engawa:{name:'Engawa, houten rand langs het glas',color:[168,128,90],alpha:1}});
+  for(const g of d.groups)if(g.mat==='e_beams'||g.mat==='e_sheer')g.npl=['M'];
+  const acc={};
+  const get=(mat,o)=>acc[mat+JSON.stringify(o)]??={tags:[],mat,pos:[],nrm:[],pl:['M'],...o};
+  const quad=(a,n,p)=>{for(const i of [0,1,2,0,2,3]){a.pos.push(...p[i]);a.nrm.push(...n);}};
+  const box=(mat,x0,x1,y0,y1,z0,z1,o={})=>{const a=get(mat,o);
+    quad(a,[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]);quad(a,[1,0,0],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]);
+    quad(a,[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]);quad(a,[0,1,0],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]);
+    quad(a,[0,0,-1],[[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]]);quad(a,[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]);};
+  const cyl=(mat,x,y,R,z0,z1,o={})=>{const a=get(mat,o),N=32,pt=i=>[Math.cos(i/N*2*Math.PI),Math.sin(i/N*2*Math.PI)];
+    for(let i=0;i<N;i++){const p=pt(i),q=pt(i+1),P=[x+R*p[0],y+R*p[1]],Q=[x+R*q[0],y+R*q[1]];
+      const v=[[...P,z0],[...Q,z0],[...Q,z1],[...P,z1]],n=[[...p,0],[...q,0],[...q,0],[...p,0]];for(const k of [0,1,2,0,2,3]){a.pos.push(...v[k]);a.nrm.push(...n[k]);}
+      for(const [z,s] of [[z0,-1],[z1,1]]){a.pos.push(x,y,z,...P,z,...Q,z);for(let k=0;k<3;k++)a.nrm.push(0,0,s);}}};
+  const poly=(mat,pts,z0,z1,o={})=>{const a=get(mat,o),n=pts.length; // bol veelvlak, tegen de klok in
+    for(let i=1;i<n-1;i++)for(const p of [pts[0],pts[i],pts[i+1]]){a.pos.push(...p,z1);a.nrm.push(0,0,1);}
+    for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],L=Math.hypot(q[0]-p[0],q[1]-p[1]);quad(a,[(q[1]-p[1])/L,-(q[0]-p[0])/L,0],[[...p,z0],[...q,z0],[...q,z1],[...p,z1]]);}};
+  // 1. stalen balken omkast met hout, zelfde plaats als in het ontwerp
+  box('e_beams',277.5,297,536,805,279.5,310,{gr:Y});box('e_beams',28,628,804.5,835.5,279.5,310,{gr:X});
+  box('e_beams',602,614,812,828,92,279.5,{gr:Z,opp:true}); // stijl onder de oplegging rechts
+  // 2. zichtbare plafondbalkjes, dwars op de hoofdbalk (draagrichting aangenomen, nog te controleren)
+  for(let y=52;y<790;y+=45){const j={gr:X,cj:true};
+    if(y>536){box('e_joist',102,277.5,y,y+7,297,310,j);box('e_joist',297,614,y,y+7,297,310,j);}
+    else box('e_joist',234,614,y,y+7,297,310,j);}
+  // 3. shoji: paneel in het vlak x = vast of y = vast
+  const shoji=(ax,s,at,a0,a1,z0,z1,nv,nh,o)=>{ // s = kant waar het latwerk naar kijkt
+    const B=(mat,a,b,c0,c1,t0,t1,gr)=>{const p=[at+s*t0,at+s*t1].sort((u,v)=>u-v);ax==='x'?box(mat,p[0],p[1],a,b,c0,c1,{...o,...(gr?{gr}:{})}):box(mat,a,b,p[0],p[1],c0,c1,{...o,...(gr?{gr}:{})});};
+    const H=ax==='x'?Y:X,F=2.6,k=.9;B('e_shoji',a0+1,a1-1,z0+1,z1-1,.05,.4);
+    B('e_kumiko',a0,a0+F,z0,z1,.05,2,Z);B('e_kumiko',a1-F,a1,z0,z1,.05,2,Z);B('e_kumiko',a0+F,a1-F,z0,z0+F,.05,2,H);B('e_kumiko',a0+F,a1-F,z1-F,z1,.05,2,H);
+    for(let i=1;i<nv;i++){const c=a0+F+(a1-a0-2*F)*i/nv;B('e_kumiko',c-k/2,c+k/2,z0+F,z1-F,.4,1.4,Z);}
+    for(let i=1;i<nh;i++){const c=z0+F+(z1-z0-2*F)*i/nh;B('e_kumiko',a0+F,a1-F,c-k/2,c+k/2,.4,1.3,H);}};
+  // bovenkasten als ranma: verlicht latwerk op de bestaande kolomindeling
+  for(const [a,b,n] of [[536.4,565.6,3],[566.4,625.6,6],[636.4,735.6,10],[736.4,835.6,10]])shoji('x',1,102,a,b,230.6,279.2,n,3,{tags:[K],kp:'back'});
+  for(let y=30;y<510;y+=60)shoji('x',-1,554,y+.4,y+59.6,230.6,279.6,6,3,{tags:[K],kp:'front'});
+  // schuifpanelen voor het straatraam in plaats van vitrage (raam zelf nog niet opgemeten)
+  for(let i=0;i<4;i++)shoji('y',1,29+(i%2)*2.2,250+i*88,250+(i+1)*88,76,256,4,8,{tags:['meubels'],kp:'back'});
+  for(let i=0;i<3;i++)shoji('y',1,29+(i%2)*2.2,304+i*82.5,304+(i+1)*82.5,100,256,4,7,{tags:['meubels'],kp:'front'});
+  // 4. papieren lampen: drie ronde aan de balk boven het eiland, een lange boven de tafel
+  for(const y of [590,690,790]){const o={tags:[K],kp:'back'};cyl('e_lamp',287,y,11,205,229,o);for(let z=205;z<=229;z+=4)cyl('e_kumiko',287,y,11.2,z-.2,z+.2,o);box('e_cord',286.7,287.3,y-.3,y+.3,229,280,o);}
+  {const o={tags:['eettafel'],mf:'e_table'},x0=509,x1=529,y0=610,y1=790,z0=150,z1=170;box('e_lamp',x0+.6,x1-.6,y0+.6,y1-.6,z0+.6,z1-.6,o);
+   for(const x of [x0,x1-1.4])for(const z of [z0,z1-1.4])box('e_kumiko',x,x+1.4,y0,y1,z,z+1.4,{...o,gr:Y});
+   for(let i=0;i<=12;i++){const y=y0+(y1-y0-1.2)*i/12;for(const x of [x0,x1-1.2])box('e_kumiko',x,x+1.2,y,y+1.2,z0,z1,{...o,gr:Z});for(const z of [z0,z1-1])box('e_kumiko',x0,x1,y,y+1.2,z,z+1,{...o,gr:X});}
+   for(const y of [640,760])box('e_cord',518.7,519.3,y-.3,y+.3,170,310,o);}
+  // 5. engawa: houten rand van ca. 95 cm langs het glas, planken evenwijdig met het glas
+  {const A='e_engawa',z=2.2,L=Math.hypot(380,227),u=[380/L,-227/L,0];
+   poly(A,[[30,1206],[248,1206],[274.3,1299],[30,1299]],0,z,{v:'h370',gr:X});
+   poly(A,[[248,1206],[626,980.2],[626,1088.9],[274.3,1299]],0,z,{v:'h370',gr:u});
+   box(A,30,535,1206,1299,0,z,{v:'g370',gr:X});box(A,442,535,979,1206,0,z,{v:'g370',gr:Y});box(A,535,626,979,1072,0,z,{v:'g370',gr:X});
+   box(A,30,626,1114,1207,0,z,{v:'old',gr:X});}
+  d.groups.push(...Object.values(acc));
+}
 $('pals').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=b.dataset.p;refresh();};
 function stepPal(n){const ks=Object.keys(m?.palettes||{});if(ks.length<2)return;const i=ks.indexOf(pal);pal=ks[(i+n+ks.length)%ks.length];refresh();
   if(!matchMedia('(max-width:760px)').matches)document.querySelector(`#pals [data-p="${pal}"]`)?.scrollIntoView({block:'nearest'});}
@@ -549,7 +620,7 @@ async function show(id){
   for(const G of data.mixgroups||[])G.options=G.options.filter(o=>!DROP.includes(o.from)&&!DROP.includes(o.id));
   // opties buiten de paletgroepen (bv. vloer "gekozen", planken naturel) die hun materiaal uit een afgevallen palet halen: materiaal overnemen
   for(const G of data.mixgroups||[])if(!G.fromPalette)for(const o of G.options)if(o.from&&['A','M','N','Q','S','O','R','E','U'].includes(o.from)&&data.palettes?.[o.from]){const src=data.palettes[o.from].mats;o.mats={};for(const k of G.keys)if(src[k])o.mats[k]={...src[k]};delete o.from;}
-  const DROP2=['A','M']; // afgevallen 10 dec 2026: A te donker en te veel kleuren; arduin blijft kiesbaar als werkblad
+  const DROP2=data.hasMinka?['A']:['A','M']; // afgevallen 10 dec 2026: A te donker en te veel kleuren; arduin blijft kiesbaar als werkblad
   // N terug (10 dec 2026), met kleur: saliegroene balken en groene staafjes in de kooknis (zoals O)
   if(data.palettes?.N&&data.palettes.O){const N=data.palettes.N,O=data.palettes.O;
     for(const k of ['e_beams','e_niche'])if(O.mats[k])N.mats[k]={...O.mats[k]};
@@ -649,6 +720,36 @@ async function show(id){
         tafel:{P:'Deurhout, houten stoelen',G:'Deurhout, houten stoelen',T:'Licht eiken, eiken stoelen'}};
       for(const G of data.mixgroups||[]){if(!G.fromPalette||!LB[G.id])continue;
         for(const id of ['P','G','T'])if(!G.options.some(o=>o.id===id))G.options.push({id,label:id+' · '+LB[G.id][id],from:id});}}}
+    // M (26 dec 2026): minka, de Japanse boerderijstijl: leem, zichtbare balken, latwerk en papier; terrazzo als 'doma', planken als woonvloer
+    if(P.Z&&P.K){const cl=o=>JSON.parse(JSON.stringify(o)),z=cl(P.Z),M=z.mats;
+      const wood=(a,b,o)=>({t:'wood',a,b,dir:'v',s:60,p:0,...o}),lac=(c,spec)=>({color:c,spec}),black='Mat zwart metaal, zelfde kleur als de raamprofielen';
+      const LEEM=[236,208,174],W0=[190,122,70],W1=[146,88,46];
+      M.e_wall_front=lac(LEEM,'Mat gelakt MDF in de kleur van de leemmuren (op staal van de leem laten mengen), greeploos');
+      M.e_wall_body=lac([220,192,158],'Korpus in kleur');M.e_door=lac(LEEM,'Vlakke deur mee gelakt in de leemkleur, greeploos');
+      M.e_canopy=lac(LEEM,'Plafondje mee in de wandafwerking, met ledstrip (2700 K)');
+      M.e_bench_front=lac(LEEM,(M.e_bench_front&&M.e_bench_front.spec)||'Ingebouwde bank, front in de wandafwerking');M.e_bench_body=lac([220,192,158],'Korpus in kleur');
+      M.e_plinth=lac([142,122,98],'Terugliggende plint, aardebruin');
+      M.e_island_front={color:W0,tex:wood(W0,W1,{p:4,koshi:1}),spec:'Hout in de tint van de binnendeuren, verticale latten van ca. 3 cm met een smalle voeg (koshi-latwerk), mat geolied, niet gebeitst'};
+      M.e_island_body=lac([160,106,62],'Korpus in kleur');
+      M.e_table={...M.e_table,color:W0,tex:wood(W0,W1)};M.e_chair={...M.e_chair,color:W0,tex:wood(W0,W1)};
+      M.e_niche={...M.e_niche,color:[62,104,66],tex:{...(M.e_niche.tex||{t:'stack',tw:5,th:25}),a:[70,116,72],b:[34,70,44],g:[196,184,160]},spec:'Geglazuurde staafjes 5 × 25, verticaal gestapeld, in oribe-groen (het kopergroene glazuur van Japans aardewerk), zandkleurige voeg; epoxyvoeg achter de kookplaat'};
+      M.e_floor={color:[192,175,148],tex:{t:'terrazzo',a:[192,175,148],s:60,c:[[150,134,112],[112,98,82],[228,216,194],[172,140,104],[92,84,74]]},spec:'Terrazzo zoals gekozen, met een iets aardser basis: de harde keukenvloer van een minka (doma)'};
+      M.e_terrace={...M.e_terrace,color:[184,168,143],tex:{...(M.e_terrace.tex||{}),t:'tile',a:[184,168,143],b:[162,146,122],s:60,var:6},spec:'Buitentegel 60 × 60 in de tint van de terrazzo'};
+      M.e_walls={color:[242,219,188],tex:{t:'clay',a:[242,219,188],b:[210,178,140],s:110},spec:'Leempleister met fijne strovezel, ongeverfd'};
+      M.e_brick={...M.e_brick,color:[240,218,188],tex:{t:'brick',a:[240,218,188],s:60},spec:'Bestaande baksteen gekaleid in de leemtint'};
+      M.e_beams={color:[122,86,57],tex:wood([122,86,57],[84,57,37]),spec:'Stalen balken omkast met geborsteld hout in gerookt bruin (niet zwart); het staal blijft de draagstructuur'};
+      M.e_joist={color:[150,109,74],tex:wood([150,109,74],[110,77,50]),spec:'Bestaande vloerbalken zichtbaar laten als ze er goed uitzien; anders niet nabootsen en het plafond gewoon vlak houden'};
+      M.e_shoji={color:[246,236,214],glow:.42,spec:'Keuken: opaal gelaagd glas met washi-inleg, afwasbaar, led erachter (2700 K). Straatraam: schuifpanelen met versterkt washipapier'};
+      M.e_kumiko={color:W0,tex:wood(W0,W1),spec:'Fijn latwerk in hetzelfde hout als het eiland'};
+      M.e_lamp={color:[255,226,184],glow:.85,spec:'Lampen van washipapier, 2700 K: drie ronde boven het eiland (onderkant 2,05 m) en een lange boven de tafel (onderkant 1,50 m)'};
+      M.e_engawa={color:[168,128,90],tex:wood([168,128,90],[128,92,60],{p:12}),spec:'Houten rand van ca. 95 cm langs het glas, op vloerniveau; thermisch behandeld hout, vergrijst'};
+      M.e_cushion={color:[104,112,78],spec:'Opklapbare zitting en rugpaneel in mosgroene wol, in de familie van de staafjes'};
+      M.e_tap=lac([44,42,40],'Kraan mat zwart metaal');M.e_handles=lac([44,42,40],black);
+      z.name='M · Minka: leem + deurhout';
+      z.note='Japanse boerderijstijl: leemkleurige muren en kastenwand, eiland met verticale latten in deurhout, houten balken, verlicht shoji-latwerk op de bovenkasten, papieren lampen en een houten rand (engawa) langs het glas. Terrazzo, wit marmer en groene staafjes blijven.';
+      P.M=z;
+      const LM={wand:'Leemkleur gelakt',eiland:'Deurhout, verticale latten',nis:'Oribe-groene staafjes',metaal:'Mat zwart',balken:'Omkast met hout, gerookt bruin',stof:'Mosgroene wol',tafel:'Deurhout, houten stoelen'};
+      for(const G of data.mixgroups||[])if(G.fromPalette&&LM[G.id]&&!G.options.some(o=>o.id==='M'))G.options.push({id:'M',label:'M · '+LM[G.id],from:'M'});}
     // W, X, Y (10 dec 2026): tegenhangers van K, U, E met de kleur van kastenwand en eiland omgewisseld
     if(false&&P.K&&P.U&&P.E){const cl=o=>o?JSON.parse(JSON.stringify(o)):o;
       const vt=m=>{const c=cl(m);if(c&&c.tex&&c.tex.t==='wood')c.tex.dir='v';return c;};
@@ -666,7 +767,7 @@ async function show(id){
           const gid=G.id==='wand'?'eiland':G.id==='eiland'?'wand':G.id;const SG=(data.mixgroups||[]).find(g=>g.id===gid)||G;const src=SG.options.find(o=>o.id===base);
           if(src)G.options.push({id,label:id+' · '+src.label.replace(/^\w · /,''),from:id});}}}
     const G2='2 kleuren: wand en eiland verschillend',G1='1 kleur: wand en eiland gelijk';
-    const ORD=[['Z',G2],['K',G2],['U',G2],['E',G2],['V',G2],['P',G2],['G',G2],['T',G2],['L',G1],['O',G2],['R',G1],['Q',G1],['S',G1],['N',G1]];
+    const ORD=[['M','Minka'],['Z',G2],['K',G2],['U',G2],['E',G2],['V',G2],['P',G2],['G',G2],['T',G2],['L',G1],['O',G2],['R',G1],['Q',G1],['S',G1],['N',G1]];
     const NP={};for(const [k,w] of ORD)if(P[k]){P[k].grp=w;NP[k]=P[k];}
     for(const k in P)if(!NP[k])NP[k]=P[k];
     const DROP3=['N','Q','S','O','R','E','U']; // E en U weg (notelaar); E blijft bron voor V // R weg (blijft bron voor terracotta staafjes en balken van E) // afgevallen 10 dec 2026 (avond): N te wit, Q en S te donker, O weg (blijft wel bron voor vloer, werkblad, groene staafjes en balken)
@@ -681,9 +782,10 @@ async function show(id){
   const prevC=c.clone(),first=!m;m=data;box=m.core;
   if(first&&store.get('mixreset','')!=='2026-12-10b'){store.set('mix2',{});store.set('mixreset','2026-12-10b');} // eenmalig: oude mixkeuzes wissen
   if(first&&store.get('palreset','')!=='2026-12-10z'){store.set('pal2','Z');store.set('palreset','2026-12-10z');} // eenmalig: openen op het nieuwe ontwerp Z
+  if(first&&store.get('palreset2','')!=='2026-12-26m'){store.set('pal2','M');store.set('palreset2','2026-12-26m');} // eenmalig: openen op het nieuwe ontwerp M
   if(first){pal=store.get('pal2',null);const sm=store.get('mix2',{});for(const G of m.mixgroups||[])if(sm[G.id]&&G.options.some(o=>o.id===sm[G.id]))mix[G.id]=sm[G.id];}
   c.set((box[0][0]+box[1][0])/2,(box[0][2]+box[1][2])/2,-(box[0][1]+box[1][1])/2);
-  addFrontKitchen(data);buildGarden();extUI();kitUI();setEye();palUI();setupMode();build();lists();applyVis();
+  addFrontKitchen(data);addMinka(data);buildGarden();extUI();kitUI();setEye();palUI();setupMode();build();lists();applyVis();
   $('title').textContent=des[1];
   document.title='Verbouwing - Design (getrapt)';
   $('sub').textContent=des[2];
@@ -707,7 +809,9 @@ renderer.setAnimationLoop(now=>{
     cam.position.lerpVectors(anim.p0,anim.p,k);ctl.target.lerpVectors(anim.t0,anim.t,k);cam.fov=anim.f0+(anim.f-anim.f0)*k;cam.updateProjectionMatrix();if(k>=1)anim=null;dirty=true;}
   ctl.update();
   if(!dirty)return;dirty=false;
-  for(const o of garden.children)if(o.userData.ceiling)o.visible=cam.position.y<305&&cam.position.z>-1204&&cam.position.z<0&&cam.position.x>28&&cam.position.x<628;
+  const inside=cam.position.y<305&&cam.position.z>-1204&&cam.position.z<0&&cam.position.x>28&&cam.position.x<628;
+  for(const o of garden.children)if(o.userData.ceiling)o.visible=inside;
+  for(const o of objs)if(o.userData.cj)o.visible=o.userData.on&&inside; // plafondbalkjes horen bij het plafond
   if(mode==='real')composer.render();else renderer.render(scene,cam);
 });
 window.__cvr={setKit,setExt:k=>{ext=k;extUI();setEye();applyVis();},setOpt:()=>{},shot:()=>{if(mode==='real')composer.render();else renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');},view,setMode:k=>{mode=k;refresh();},setPal:k=>{pal=k;refresh();},setMix:(g,v)=>{mix[g]=v;refresh();}};
