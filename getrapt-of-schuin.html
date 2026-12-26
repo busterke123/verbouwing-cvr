@@ -550,6 +550,71 @@ function addMinka(d){
    box(A,30,626,1114,1207,0,z,{v:'old',gr:X});}
   d.groups.push(...Object.values(acc));
 }
+// F · naar foto (26 dec 2026): kookzone in warmbruin hout binnen een greige kastenwand, open vak en ledlijn (SketchUp cm)
+const FOTO=['F'];
+function addFoto(d){
+  if(d.hasFoto)return;d.hasFoto=true;
+  const K='82312';
+  Object.assign(d.materials,{
+    e_led:{name:'Ledlijn kooknis',color:[255,214,150],alpha:1},
+    e_hood:{name:'Dampkap, zwarte strip',color:[30,29,28],alpha:1},
+    e_plant:{name:'Hangplant',color:[88,122,54],alpha:1},
+    e_pot:{name:'Pot en schaal, steengoed',color:[206,198,184],alpha:1},
+    e_pear:{name:'Peren',color:[158,160,62],alpha:1},
+    e_jar:{name:'Voorraadpotten',color:[214,200,176],alpha:1},
+    e_lid:{name:'Deksels voorraadpotten',color:[40,38,36],alpha:1}});
+  // fronten, korpus en plafondje van de kooknis afsplitsen: die worden in F vervangen
+  const cut=(kp,mats,hit)=>{for(const g of [...d.groups]){if(!g.tags.includes(K)||g.kp!==kp||!mats.includes(g.mat)||g.v||g.pl||g.npl)continue;
+    const a={pos:[],nrm:[]},b={pos:[],nrm:[]};
+    for(let i=0;i<g.pos.length;i+=9){const q=g.pos.slice(i,i+9),t=hit(g.mat,Math.min(q[1],q[4],q[7]),Math.max(q[1],q[4],q[7]),Math.min(q[2],q[5],q[8]),Math.max(q[2],q[5],q[8]))?b:a;t.pos.push(...q);t.nrm.push(...g.nrm.slice(i,i+9));}
+    if(!b.pos.length)continue;g.pos=a.pos;g.nrm=a.nrm;d.groups.push({...g,...b,npl:FOTO});}};
+  cut('back',['e_wall_front','e_wall_body','e_canopy'],(m,y0,y1,z0,z1)=>y0>=635.9&&y1<=836.1&&(m==='e_canopy'||m==='e_wall_front'&&z1<=91||z0>=184.9&&z1<=230.1));
+  cut('front',['e_wall_front','e_wall_body','e_canopy'],(m,y0,y1,z0,z1)=>y0>=27.9&&y1<=330.1&&(m==='e_canopy'||z0>=184.9&&(m==='e_wall_body'?z1<=280.1:z1<=230.1)));
+  const acc={},I='e_island_front';
+  // u = diepte vanaf de achterwand; de keuken vooraan hangt aan de andere muur en is dus gespiegeld
+  const kit3=(kp,wx,s)=>{
+    const get=mat=>acc[kp+mat]??={tags:[K],mat,pos:[],nrm:[],kp,pl:FOTO};
+    const tri=(mat,P,N)=>{const a=get(mat);for(let i=0;i<3;i++){a.pos.push(wx+s*P[i][0],P[i][1],P[i][2]);a.nrm.push(s*N[i][0],N[i][1],N[i][2]);}};
+    const quad=(mat,n,P)=>{tri(mat,[P[0],P[1],P[2]],[n,n,n]);tri(mat,[P[0],P[2],P[3]],[n,n,n]);};
+    const box=(mat,x0,x1,y0,y1,z0,z1)=>{
+      quad(mat,[-1,0,0],[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]]);quad(mat,[1,0,0],[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]]);
+      quad(mat,[0,-1,0],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]]);quad(mat,[0,1,0],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]]);
+      quad(mat,[0,0,-1],[[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]]);quad(mat,[0,0,1],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]]);};
+    // omwentelingslichaam: profiel [straal, hoogte]
+    const turn=(mat,x,y,z,prof,n=24)=>{for(let i=0;i<prof.length-1;i++){const [r0,h0]=prof[i],[r1,h1]=prof[i+1],L=Math.hypot(r1-r0,h1-h0)||1,nr=(h1-h0)/L,nz=-(r1-r0)/L;
+      for(let j=0;j<n;j++){const A=j/n*2*Math.PI,B=(j+1)/n*2*Math.PI,pt=(r,h,t)=>[x+r*Math.cos(t),y+r*Math.sin(t),z+h],nn=t=>[nr*Math.cos(t),nr*Math.sin(t),nz];
+        tri(mat,[pt(r0,h0,A),pt(r0,h0,B),pt(r1,h1,B)],[nn(A),nn(B),nn(B)]);tri(mat,[pt(r0,h0,A),pt(r1,h1,B),pt(r1,h1,A)],[nn(A),nn(B),nn(A)]);}}};
+    return {box,tri,turn};};
+  const zone=(kp,wx,s,o)=>{const {box,tri,turn}=kit3(kp,wx,s),G=.2,[n0,n1]=o.niche,[h0,h1]=o.hood,[v0,v1]=o.open;
+    for(const [a,b,z0,z1] of o.low)box(I,58,60,a+G,b-G,z0+G,z1-G);
+    // gesloten kasten en dampkapkast
+    for(const [a,b] of o.doors){box('e_island_body',2,58,a,b,185,230);box(I,58,60,a+G,b-G,185+G,230-G);}
+    if(kp==='front')box('e_wall_body',0,58,n0,n1,230,280);
+    box(I,2,56,n0,n1,178,185);box('e_hood',56,60.4,h0+G,h1-G,180.4,185);box('e_hood',22,54,h0+8,h1-8,177.6,178); // plafondje, zwarte strip en afzuigvlak
+    box('e_led',4,5.6,n0+2,n1-2,177.3,178);
+    // open vak: 35 cm diep, plantvak naast een legplank
+    const t=1.8,bk=25,sp=o.split;box(I,bk,bk+1,v0,v1,185,230);box(I,bk,60,v0,v1,185,185+t);box(I,bk,60,v0,v1,230-t,230);
+    for(const y of [v0,sp-t/2,v1-t])box(I,bk,60,y,y+t,185+t,230-t);
+    const [q0,q1]=o.shelf,sh=208;box(I,bk+1,58.5,q0,q1,sh,sh+t);
+    const C=[[230,224,212],[198,164,112],[150,92,52]];let y=q0+6.5,i=0;while(y<q1-5){const H=[12,10.5,12,9][i%4];turn('e_jar',49,y,185+t,[[0,0],[3.7,0],[3.9,1],[3.9,H-1.5],[3,H]]);turn('e_lid',49,y,185+t+H,[[3.3,0],[3.3,1.5],[0,1.5]]);y+=9.4;i++;}
+    // hangplant
+    const py=o.plant,px=50,pz=185+t;turn('e_pot',px,py,pz,[[0,0],[4.6,0],[6.2,3],[6.6,9],[6,10.5],[5.2,10.5],[5.2,9],[0,9]]);
+    let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    const leaf=(x,yy,z,a,L,dr)=>{const c=Math.cos(a),e=Math.sin(a),W=L*.36,k=Math.cos(dr),f=-Math.sin(dr);const P=(l,w,u)=>[x+c*l*k-e*w,yy+e*l*k+c*w,z+f*l+u];
+      const n=[c*Math.sin(dr)*.8+.35,e*Math.sin(dr)*.8,.75],b=P(0,0,0),q=P(L,0,0),m1=P(L*.42,W,.35),m2=P(L*.42,-W,.35),m0=P(L*.45,0,-.25);
+      for(const T of [[b,m0,m1],[m0,q,m1],[b,m2,m0],[m0,m2,q]])tri('e_plant',T,[n,n,n]);};
+    for(let j=0;j<46;j++){const a=r()*6.283,R=1+r()*5.5;leaf(px+R*Math.cos(a),py+R*Math.sin(a)*.8,pz+10+r()*8*(1-R/9),a,4.2+r()*2.6,.1+r()*.9);}
+    for(const [dy,len] of [[-3.5,24],[0,46],[3,33]]){let x=px+6,yy=py+dy,z=pz+11;for(let l=0;l<len;l+=3.1){if(l<9){x+=2.1;z-=1.2;}else{z-=3;x+=(r()-.5)*.7;}yy+=(r()-.5)*1.3;
+      box('e_plant',x-.14,x+.14,yy-.14,yy+.14,z-.6,z+3);leaf(x,yy,z+1,(l/3.1|0)%2?1.1+r()*.6:-1.1-r()*.6,3.6+r()*1.8,.7+r()*.4);}}
+    // schaal met peren op het werkblad
+    const [bx,by]=o.bowl;turn('e_pot',bx,by,95,[[0,0],[5,0],[6,1],[11,5],[13.2,9.5],[12.4,9.5],[10,5.5],[4,2.5],[0,2.5]],32);
+    for(const [x,yy,z] of [[-5,-4,4],[4,-5,4.2],[0,5,4],[-6,3,5],[6,3,5],[0,-1,8.5]])turn('e_pear',bx+x,by+yy,95+z,[[0,0],[2.6,.6],[3.7,3],[3.2,5.6],[1.9,8],[1.3,9.4],[0,10]],16);
+  };
+  const DR=[[10,40],[40,65],[65,91]],low=[];for(const [a,b] of [[636,736],[736,836]])for(const [z0,z1] of DR)low.push([a,b,z0,z1]);
+  zone('back',42,1,{niche:[636,836],low,doors:[[636,686],[686,786]],hood:[686,786],open:[786,836],split:807,shelf:[808,834.2],plant:797,bowl:[34,806]});
+  zone('front',614,-1,{niche:[28,330],low:[],doors:[[120,180],[180,260],[260,330]],hood:[180,260],open:[30,120],split:96,shelf:[31.8,95],plant:108,bowl:[34,150]});
+  d.groups.push(...Object.values(acc));
+}
 $('pals').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=b.dataset.p;refresh();};
 function stepPal(n){const ks=Object.keys(m?.palettes||{});if(ks.length<2)return;const i=ks.indexOf(pal);pal=ks[(i+n+ks.length)%ks.length];refresh();
   if(!matchMedia('(max-width:760px)').matches)document.querySelector(`#pals [data-p="${pal}"]`)?.scrollIntoView({block:'nearest'});}
@@ -762,6 +827,27 @@ async function show(id){
         if(G.id==='nis'&&!G.options.some(o=>o.id==='amber'))G.options.push(
           {id:'amber',label:'Amberbruine tegel, horizontaal',mats:{e_niche:{color:[158,94,42],tex:{t:'stack',tw:25,th:5,a:[176,108,50],b:[104,56,24],g:[196,184,160]},spec:'Geglazuurde tegel 25 × 5, horizontaal gestapeld, in amberbruin glazuur (ameyu), zandkleurige voeg'}}},
           {id:'kalk',label:'Gladde kalkpleister, zonder tegels',mats:{e_niche:{color:[224,204,172],tex:{t:'clay',a:[224,204,172],b:[190,164,126],s:90},spec:'Gepolijste kalkpleister (type tadelakt), naadloos, met zeep of was waterafstotend gemaakt; achter de kookplaat gevoelig voor vet'}}});}}
+    // F (26 dec 2026): naar een foto: greige kastenwand, kookzone en eiland in warmbruin hout, grijsgroene staafjes, effen wit werkblad, zwarte kraan
+    if(P.K){const cl=o=>JSON.parse(JSON.stringify(o)),f=cl(P.K),M=f.mats,lac=(c,spec)=>({color:c,spec});
+      const GR=[205,195,179],W0=[146,112,86],W1=[104,76,56],wd=o=>({t:'wood',a:W0,b:W1,dir:'v',s:60,p:0,...o}),hout='Fineer in warm middenbruin met fijne rechte draad (type gerookt of gebeitst eiken; op de foto oogt het als notelaar), greeploos, mat gevernist';
+      M.e_wall_front=lac(GR,'Hoge kasten en bovenste rij: mat gelakt MDF in greige, greeploos. De kookzone (lades, dampkapkast en open vak) is in hout');
+      M.e_wall_body=lac([190,180,164],'Korpus in kleur');M.e_door=lac(GR,'Vlakke deur mee gelakt in greige, greeploos');M.e_canopy=lac(GR,'Plafondje in de wandafwerking, met ledstrip (2700 K)');
+      M.e_bench_front=lac(GR,(M.e_bench_front&&M.e_bench_front.spec)||'Ingebouwde bank, front in de wandafwerking');M.e_bench_body=lac([190,180,164],'Korpus in kleur');
+      M.e_plinth=lac([190,181,168],'Terugliggende plint in de tint van de vloer');
+      M.e_island_front={color:W0,tex:wd(),spec:'Eiland en kookzone: '+hout};M.e_island_body=lac([116,88,67],'Korpus in kleur');
+      M.e_table={...M.e_table,color:W0,tex:wd(),spec:'Eettafel in hetzelfde hout als eiland en kookzone'};M.e_chair={...M.e_chair,color:W0,tex:wd(),spec:'Stoelen in hetzelfde hout als de tafel'};
+      M.e_top=lac([240,236,228],'Effen wit composiet, mat, 4 cm, zonder ader');M.e_niche_top=lac([240,236,228],'Zelfde effen witte composiet');
+      M.e_niche={color:[146,152,138],tex:{t:'stack',tw:5,th:25,a:[154,168,148],b:[128,122,116],g:[226,220,206]},spec:'Handgemaakt ogende geglazuurde staafjes 5 × 25, verticaal gestapeld, grijsgroen met kleurverloop naar taupe, lichte voeg; epoxyvoeg achter de kookplaat'};
+      M.e_beams=lac([148,155,140],'Stalen balken mat geschilderd in grijsgroen, in de tint van de staafjes');
+      M.e_cushion={color:[204,194,176],spec:'Opklapbare zitting en rugpaneel in naturel linnen'};
+      M.e_tap=lac([40,39,38],'Kraan mat zwart metaal');M.e_handles=lac([40,39,38],'Mat zwart metaal');
+      M.e_led={color:[255,214,150],glow:1.4,spec:'Ledlijn achteraan onder de bovenkasten, 2700 K, strijklicht over de tegels'};
+      M.e_hood=lac([30,29,28],'Vlakke inbouwdampkap van ca. 80–100 cm, zwarte strip onder de houten kast');
+      f.name='F · Greige + warmbruin hout · grijsgroene staafjes';
+      f.note='Naar de foto van 26 dec: hoge kasten en bovenste rij in greige, de kookzone als houten blok met een open vak en een zwarte dampkapstrip, eiland en tafel in hetzelfde hout, grijsgroene staafjes met een warme ledlijn en een effen wit werkblad. Terrazzo blijft (op de foto grote greige tegels).';
+      P.F=f;
+      const LF={wand:'Greige gelakt',eiland:'Warmbruin hout',blad:'Effen wit composiet',nis:'Grijsgroene staafjes',metaal:'Mat zwart',balken:'Grijsgroen',stof:'Naturel linnen',tafel:'Warmbruin hout'};
+      for(const G of data.mixgroups||[])if(G.fromPalette&&LF[G.id]&&!G.options.some(o=>o.id==='F'))G.options.push({id:'F',label:'F · '+LF[G.id],from:'F'});}
     // W, X, Y (10 dec 2026): tegenhangers van K, U, E met de kleur van kastenwand en eiland omgewisseld
     if(false&&P.K&&P.U&&P.E){const cl=o=>o?JSON.parse(JSON.stringify(o)):o;
       const vt=m=>{const c=cl(m);if(c&&c.tex&&c.tex.t==='wood')c.tex.dir='v';return c;};
@@ -779,7 +865,7 @@ async function show(id){
           const gid=G.id==='wand'?'eiland':G.id==='eiland'?'wand':G.id;const SG=(data.mixgroups||[]).find(g=>g.id===gid)||G;const src=SG.options.find(o=>o.id===base);
           if(src)G.options.push({id,label:id+' · '+src.label.replace(/^\w · /,''),from:id});}}}
     const G2='2 kleuren: wand en eiland verschillend',G1='1 kleur: wand en eiland gelijk';
-    const ORD=[['M','Minka'],['D','Minka'],['Z',G2],['K',G2],['U',G2],['E',G2],['V',G2],['P',G2],['G',G2],['T',G2],['L',G1],['O',G2],['R',G1],['Q',G1],['S',G1],['N',G1]];
+    const ORD=[['F','Naar foto (26 dec)'],['M','Minka'],['D','Minka'],['Z',G2],['K',G2],['U',G2],['E',G2],['V',G2],['P',G2],['G',G2],['T',G2],['L',G1],['O',G2],['R',G1],['Q',G1],['S',G1],['N',G1]];
     const NP={};for(const [k,w] of ORD)if(P[k]){P[k].grp=w;NP[k]=P[k];}
     for(const k in P)if(!NP[k])NP[k]=P[k];
     const DROP3=['N','Q','S','O','R','E','U']; // E en U weg (notelaar); E blijft bron voor V // R weg (blijft bron voor terracotta staafjes en balken van E) // afgevallen 10 dec 2026 (avond): N te wit, Q en S te donker, O weg (blijft wel bron voor vloer, werkblad, groene staafjes en balken)
@@ -787,7 +873,7 @@ async function show(id){
     for(const G of data.mixgroups||[])if(G.fromPalette)G.options=G.options.filter(o=>!DROP3.includes(o.id)&&!DROP3.includes(o.from));
     const rank=k=>{const i=ORD.findIndex(x=>x[0]===k);return i<0?99:i;};
     for(const G of data.mixgroups||[]){if(!G.fromPalette)continue;
-      if(G.id==='blad')G.options=G.options.filter(o=>!NP[o.id]||o.id==='O');
+      if(G.id==='blad')G.options=G.options.filter(o=>!NP[o.id]||o.id==='O'||o.id==='F');
       for(const o of G.options){if(G.id==='balken'&&o.id==='R')o.label='R · Terracotta';if(G.id==='nis'&&o.id==='R')o.label='R · Terracotta staafjes';if(G.id==='nis'&&o.id==='E')o.label='E · Terracotta staafjes';if(G.id==='balken'&&(o.id==='L'||o.id==='K'))o.label=o.id+' · Saliegroen';if(G.id==='balken'&&o.id==='E')o.label='E · Terracotta';if(G.id==='blad'&&o.id==='O')o.label='Wit marmer, zachte ader (alle ontwerpen)';}
       G.options.sort((a,b)=>rank(a.id)-rank(b.id));}
   }
@@ -795,9 +881,10 @@ async function show(id){
   if(first&&store.get('mixreset','')!=='2026-12-10b'){store.set('mix2',{});store.set('mixreset','2026-12-10b');} // eenmalig: oude mixkeuzes wissen
   if(first&&store.get('palreset','')!=='2026-12-10z'){store.set('pal2','Z');store.set('palreset','2026-12-10z');} // eenmalig: openen op het nieuwe ontwerp Z
   if(first&&store.get('palreset2','')!=='2026-12-26d'){store.set('pal2','D');store.set('palreset2','2026-12-26d');} // eenmalig: openen op het nieuwe ontwerp D
+  if(first&&store.get('palreset3','')!=='2026-12-26f'){store.set('pal2','F');store.set('palreset3','2026-12-26f');} // eenmalig: openen op het nieuwe ontwerp F
   if(first){pal=store.get('pal2',null);const sm=store.get('mix2',{});for(const G of m.mixgroups||[])if(sm[G.id]&&G.options.some(o=>o.id===sm[G.id]))mix[G.id]=sm[G.id];}
   c.set((box[0][0]+box[1][0])/2,(box[0][2]+box[1][2])/2,-(box[0][1]+box[1][1])/2);
-  addFrontKitchen(data);addMinka(data);buildGarden();extUI();kitUI();setEye();palUI();setupMode();build();lists();applyVis();
+  addFrontKitchen(data);addMinka(data);addFoto(data);buildGarden();extUI();kitUI();setEye();palUI();setupMode();build();lists();applyVis();
   $('title').textContent=des[1];
   document.title='Verbouwing - Design (getrapt)';
   $('sub').textContent=des[2];
